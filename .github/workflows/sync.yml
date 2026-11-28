@@ -1,0 +1,36 @@
+name: Sync & Translate G-Obstructore
+
+on:
+  schedule:
+- cron: '0 0 1-31/3 * *'
+  workflow_dispatch:
+  push:
+    paths:
+- 'sync.py'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+- uses: actions/checkout@v4
+- uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+- uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+- name: Sync upstream and inject zh-CN i18n
+        env:
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 sync.py
+          node --check g-obstructore.zh-CN.user.js
+- name: Commit and push updated userscript
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add g-obstructore.zh-CN.user.js
+          git diff --cached --quiet || (git commit -m "chore: sync upstream G-Obstructore & update zh-CN i18n" && git push)

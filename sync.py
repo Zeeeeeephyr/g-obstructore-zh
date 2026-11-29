@@ -4,7 +4,7 @@ import urllib.request
 
 UPSTREAM_URL = "https://update.greasyfork.org/scripts/573384/G-Obstructore.user.js"
 OUTPUT_FILE = "g-obstructore.zh-CN.user.js"
-BUILD_REV = "13"
+BUILD_REV = "14"
 
 ZH_BLOCK = r"""{
     hiddenN: n => `已折叠 ${n} 条旧消息`,
@@ -106,9 +106,7 @@ ENHANCER_JS = r"""
 ;(function () {
   'use strict';
 
-  const IS_GEMINI = location.hostname.includes('gemini.google.com');
-
-  // 1. Restore all bottom action bars and sidebar buttons hidden when "Disable animations" (noAnim) is enabled
+  // 1. Hard-force display & visibility for all sidebar, settings, and bottom action buttons (bypassing noAnim)
   const guardStyle = document.createElement('style');
   guardStyle.id = 'gob-ui-guard-style';
   guardStyle.textContent = `
@@ -161,7 +159,31 @@ ENHANCER_JS = r"""
   `;
   (document.head || document.documentElement).appendChild(guardStyle);
 
+  // Runtime JS enforcement to unhide elements instantly
+  function forceShowButtons() {
+    const selectors = [
+      'button[data-test-id="side-nav-menu-button"]',
+      'button[data-test-id="settings-and-help-button"]',
+      'side-nav-action-button',
+      'message-actions',
+      '.response-footer',
+      '[data-testid="message-actions"]'
+    ];
+    selectors.forEach(sel => {
+      document.querySelectorAll(sel).forEach(el => {
+        el.style.setProperty('display', 'flex', 'important');
+        el.style.setProperty('opacity', '1', 'important');
+        el.style.setProperty('visibility', 'visible', 'important');
+      });
+    });
+  }
+
+  const btnObserver = new MutationObserver(forceShowButtons);
+  btnObserver.observe(document.documentElement, { childList: true, subtree: true });
+  setInterval(forceShowButtons, 500);
+
   // 2. Gemini-only: Pure-black code blocks with external one-click Copy button on collapsed bar
+  const IS_GEMINI = location.hostname.includes('gemini.google.com');
   if (!IS_GEMINI) return;
 
   const codeStyle = document.createElement('style');
@@ -406,8 +428,8 @@ ENHANCER_JS = r"""
     });
   }
 
-  const observer = new MutationObserver(styleAndCollapseCodeBlocks);
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  const codeObserver = new MutationObserver(styleAndCollapseCodeBlocks);
+  codeObserver.observe(document.documentElement, { childList: true, subtree: true });
   styleAndCollapseCodeBlocks();
 })();
 """
@@ -473,8 +495,8 @@ def main():
                 header_lines.append(f"{m.group(1)}{m.group(2)}.{BUILD_REV}")
                 continue
         if line.startswith("// ==/UserScript=="):
-            header_lines.append("// @name:zh-CN        G-Obstructore（AI长对话防卡顿+纯黑代码一键复制折叠版）")
-            header_lines.append("// @description:zh-CN 精简大白话界面，保留全部原生按钮，Gemini纯黑代码块支持折叠态外置一键复制")
+            header_lines.append("// @name:zh-CN        G-Obstructore（AI长对话防卡顿+按钮强制显形版）")
+            header_lines.append("// @description:zh-CN 精简大白话界面，强制修复关闭动画时底部与左下角按钮不显示问题")
             header_lines.append(f"// @updateURL         {raw_url}")
             header_lines.append(f"// @downloadURL       {raw_url}")
         header_lines.append(line)
@@ -494,7 +516,7 @@ def main():
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write(new_header + new_body)
 
-    print("Synced successfully (v6.1.11): added external Copy button on collapsed code bar.")
+    print("Synced successfully (v6.1.14): added robust JS + CSS button unhide enforcement.")
 
 
 if __name__ == "__main__":

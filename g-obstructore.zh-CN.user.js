@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         G-Obstructore
 // @namespace    https://chatgpt.com/
-// @version      6.3.1.13
+// @version      6.3.1.14
 // @description  Speeds up and tidies long ChatGPT, DeepSeek, Claude & Gemini chats
 // @author       lucz
 // @match        https://chatgpt.com/*
@@ -13,8 +13,8 @@
 // @grant        none
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij48dGl0bGU+Ry1PYnN0cnVjdG9yZTwvdGl0bGU+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTIxNiA2NCAxMjggMzIgNDAgNjRWMTMyUTQwIDE4OCAxMjggMjI0UTIxNiAxODggMjE2IDEzMlYxMTJIMTIwVjE0NEgxODBRMTY4IDE3MSAxMjggMTg4UTc2IDE2MCA3NiAxMzBWODhMMTI4IDY5IDE5MiA4OFoiLz48L3N2Zz4=
 // @license      MIT
-// @name:zh-CN        G-Obstructore（AI长对话防卡顿+纯黑代码一键复制折叠版）
-// @description:zh-CN 精简大白话界面，保留全部原生按钮，Gemini纯黑代码块支持折叠态外置一键复制
+// @name:zh-CN        G-Obstructore（AI长对话防卡顿+按钮强制显形版）
+// @description:zh-CN 精简大白话界面，强制修复关闭动画时底部与左下角按钮不显示问题
 // @updateURL         https://raw.githubusercontent.com/Zeeeeeephyr/g-obstructore-zh/main/g-obstructore.zh-CN.user.js
 // @downloadURL       https://raw.githubusercontent.com/Zeeeeeephyr/g-obstructore-zh/main/g-obstructore.zh-CN.user.js
 // ==/UserScript==
@@ -3773,9 +3773,7 @@
 ;(function () {
   'use strict';
 
-  const IS_GEMINI = location.hostname.includes('gemini.google.com');
-
-  // 1. Restore all bottom action bars and sidebar buttons hidden when "Disable animations" (noAnim) is enabled
+  // 1. Hard-force display & visibility for all sidebar, settings, and bottom action buttons (bypassing noAnim)
   const guardStyle = document.createElement('style');
   guardStyle.id = 'gob-ui-guard-style';
   guardStyle.textContent = `
@@ -3828,7 +3826,31 @@
   `;
   (document.head || document.documentElement).appendChild(guardStyle);
 
+  // Runtime JS enforcement to unhide elements instantly
+  function forceShowButtons() {
+    const selectors = [
+      'button[data-test-id="side-nav-menu-button"]',
+      'button[data-test-id="settings-and-help-button"]',
+      'side-nav-action-button',
+      'message-actions',
+      '.response-footer',
+      '[data-testid="message-actions"]'
+    ];
+    selectors.forEach(sel => {
+      document.querySelectorAll(sel).forEach(el => {
+        el.style.setProperty('display', 'flex', 'important');
+        el.style.setProperty('opacity', '1', 'important');
+        el.style.setProperty('visibility', 'visible', 'important');
+      });
+    });
+  }
+
+  const btnObserver = new MutationObserver(forceShowButtons);
+  btnObserver.observe(document.documentElement, { childList: true, subtree: true });
+  setInterval(forceShowButtons, 500);
+
   // 2. Gemini-only: Pure-black code blocks with external one-click Copy button on collapsed bar
+  const IS_GEMINI = location.hostname.includes('gemini.google.com');
   if (!IS_GEMINI) return;
 
   const codeStyle = document.createElement('style');
@@ -4073,7 +4095,7 @@
     });
   }
 
-  const observer = new MutationObserver(styleAndCollapseCodeBlocks);
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  const codeObserver = new MutationObserver(styleAndCollapseCodeBlocks);
+  codeObserver.observe(document.documentElement, { childList: true, subtree: true });
   styleAndCollapseCodeBlocks();
 })();

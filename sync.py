@@ -4,7 +4,7 @@ import urllib.request
 
 UPSTREAM_URL = "https://update.greasyfork.org/scripts/573384/G-Obstructore.user.js"
 OUTPUT_FILE = "g-obstructore.zh-CN.user.js"
-BUILD_REV = "7"
+BUILD_REV = "11"
 
 ZH_BLOCK = r"""{
     hiddenN: n => `已折叠 ${n} 条旧消息`,
@@ -37,8 +37,8 @@ ZH_BLOCK = r"""{
     lightCompTip: '关掉输入框里的拼写检查和自动纠错，粘贴几千字长文打字不卡。',
     findRestore: 'Ctrl+F 展开全部',
     findTip: '开启彻底移除模式后，按 Ctrl+F 搜索时自动先把隐藏消息放出来。',
-    wide: '超宽屏模式（已由独立宽屏脚本接管）',
-    wideTip: '宽屏已拆分至独立油猴脚本管理，避免与原脚本冲突。',
+    wide: '超宽屏模式',
+    wideTip: '建议使用独立宽屏脚本，此处保持关闭避免样式冲突。',
     code: '折叠长代码块',
     codeTip: n => `历史消息里超过 ${n} 行的代码会自动收成一小条，防止刷屏。`,
     think: '折叠深度思考',
@@ -81,7 +81,7 @@ ZH_BLOCK = r"""{
     fileSaved: '已保存',
     settingsFor: '当前站点：',
     cfgExport: '导出设置',
-    cfgExportTip: '把当前调好的设置复制成 JSON 文本备份',
+    cfgExportTip: '把你调好的所有参数复制成 JSON 文本备份',
     cfgImport: '导入设置',
     cfgImportTip: '粘贴之前备份的 JSON 配置文本恢复设置',
     cfgReset: '恢复默认',
@@ -108,7 +108,7 @@ ENHANCER_JS = r"""
 
   const IS_GEMINI = location.hostname.includes('gemini.google.com');
 
-  // 1. Protect core navigation, search, sidebar toggle, and finished bottom action bars
+  // 1. Protect core navigation, sidebar toggle, search, and bottom message action bars
   const guardStyle = document.createElement('style');
   guardStyle.id = 'gob-ui-guard-style';
   guardStyle.textContent = `
@@ -130,10 +130,14 @@ ENHANCER_JS = r"""
       pointer-events: auto !important;
     }
 
-    model-response:not([data-gob-streaming="1"]) message-actions,
-    model-response:not([data-gob-streaming="1"]) .response-footer,
+    message-actions,
+    .response-footer,
     [data-testid="message-actions"],
-    .ds-markdown + div {
+    .ds-markdown + div,
+    div:has(> button[aria-label*="Good response" i]),
+    div:has(> button[aria-label*="Bad response" i]),
+    div:has(> button[aria-label*="Redo" i]),
+    div:has(> button[aria-label*="Regenerate" i]) {
       opacity: 1 !important;
       visibility: visible !important;
       pointer-events: auto !important;
@@ -141,17 +145,12 @@ ENHANCER_JS = r"""
   `;
   (document.head || document.documentElement).appendChild(guardStyle);
 
-  // 2. Gemini-only: Strictly lock <model-response> hidden while Stop button is active
-  //    or before feedback thumb buttons appear inside <message-actions>.
+  // 2. Gemini-only: Pure-black code blocks with external one-click Copy button on collapsed bar
   if (!IS_GEMINI) return;
 
-  const geminiStyle = document.createElement('style');
-  geminiStyle.id = 'gob-gemini-oneshot-style';
-  geminiStyle.textContent = `
-    model-response[data-gob-streaming="1"] {
-      display: none !important;
-    }
-
+  const codeStyle = document.createElement('style');
+  codeStyle.id = 'gob-gemini-black-code-style';
+  codeStyle.textContent = `
     model-response code-block,
     model-response pre,
     .code-block {
@@ -171,132 +170,229 @@ ENHANCER_JS = r"""
     }
 
     .gob-code-collapsed {
-      height: 42px !important;
-      max-height: 42px !important;
+      height: 44px !important;
+      max-height: 44px !important;
       overflow: hidden !important;
       position: relative !important;
       cursor: pointer !important;
     }
 
-    .gob-code-collapsed::after {
-      content: "⬛ 代码已自动折叠（点击展开完整代码）";
+    .gob-collapsed-bar {
+      display: none !important;
+    }
+
+    .gob-code-collapsed > .gob-collapsed-bar {
       position: absolute !important;
       inset: 0 !important;
       width: 100% !important;
-      height: 42px !important;
+      height: 44px !important;
       background: #09090b !important;
       color: #d4d4d8 !important;
       display: flex !important;
       align-items: center !important;
-      padding: 0 14px !important;
+      justify-content: space-between !important;
+      padding: 0 12px 0 14px !important;
       font-size: 12px !important;
+      font-family: system-ui, -apple-system, sans-serif !important;
       white-space: nowrap !important;
       box-sizing: border-box !important;
-      z-index: 5 !important;
+      z-index: 10 !important;
+      cursor: pointer !important;
     }
 
-    .gob-recollapse-bar {
+    .gob-collapsed-title {
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      white-space: nowrap !important;
+      user-select: none !important;
+    }
+
+    .gob-expanded-bar {
       display: flex !important;
+      align-items: center !important;
       justify-content: flex-end !important;
-      padding: 4px 10px !important;
+      gap: 8px !important;
+      padding: 6px 12px !important;
       background: #121215 !important;
       border-bottom: 1px solid #27272a !important;
       color: #a1a1aa !important;
       font-size: 12px !important;
-      cursor: pointer !important;
+      font-family: system-ui, -apple-system, sans-serif !important;
       user-select: none !important;
     }
-    .gob-recollapse-bar:hover {
+
+    .gob-code-collapsed > .gob-expanded-bar {
+      display: none !important;
+    }
+
+    .gob-action-btn {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+      padding: 4px 10px !important;
+      border-radius: 6px !important;
+      background: #27272a !important;
+      border: 1px solid #3f3f46 !important;
+      color: #f4f4f5 !important;
+      font-size: 12px !important;
+      line-height: 1.2 !important;
+      cursor: pointer !important;
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+      transition: background 0.15s, border-color 0.15s !important;
+    }
+
+    .gob-action-btn:hover {
+      background: #3f3f46 !important;
+      border-color: #52525b !important;
       color: #ffffff !important;
     }
-  `;
-  (document.head || document.documentElement).appendChild(geminiStyle);
 
-  function isStopButtonVisible() {
-    const candidates = document.querySelectorAll(
-      'button[aria-label*="Stop" i], button[aria-label*="停止"], .stop-icon, mat-icon[fonticon="stop"], mat-icon[data-mat-icon-name="stop"]'
-    );
-    for (const el of candidates) {
-      if (el.offsetParent !== null || el.getBoundingClientRect().width > 0) {
-        return true;
+    .gob-action-btn.is-copied {
+      background: #064e3b !important;
+      border-color: #10b981 !important;
+      color: #6ee7b7 !important;
+    }
+  `;
+  (document.head || document.documentElement).appendChild(codeStyle);
+
+  function extractPureCode(block) {
+    const codeNode = block.querySelector('pre code') || block.querySelector('pre');
+    if (codeNode) {
+      return codeNode.textContent || '';
+    }
+    const clone = block.cloneNode(true);
+    clone.querySelectorAll('.gob-collapsed-bar, .gob-expanded-bar').forEach(el => el.remove());
+    return clone.textContent || '';
+  }
+
+  function detectLangLabel(block) {
+    const langEl = block.querySelector('.code-block-decoration span, [class*="language-"]');
+    if (langEl) {
+      if (langEl.tagName === 'SPAN') {
+        const txt = (langEl.textContent || '').trim();
+        if (txt && txt.length <= 20) return txt.toUpperCase();
+      }
+      const cls = Array.from(langEl.classList || []).find(c => c.startsWith('language-'));
+      if (cls) return cls.replace('language-', '').toUpperCase();
+    }
+    return '';
+  }
+
+  async function copyCodeWithFeedback(block, btn) {
+    const text = extractPureCode(block);
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch (_) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        ta.remove();
+      } catch (__) {}
+    }
+
+    if (!ok) {
+      const nativeCopy = block.querySelector('button[aria-label*="Copy" i], button[aria-label*="复制"]');
+      if (nativeCopy) {
+        nativeCopy.click();
+        ok = true;
       }
     }
-    return false;
+
+    if (ok) {
+      btn.classList.add('is-copied');
+      btn.textContent = '✅ 已复制';
+      setTimeout(() => {
+        btn.classList.remove('is-copied');
+        btn.textContent = '📋 复制代码';
+      }, 1500);
+    }
   }
 
-  function hasRealFeedbackButtons(respEl) {
-    if (!respEl) return false;
-    const actionsBar = respEl.querySelector('message-actions');
-    if (!actionsBar) return false;
-    return Boolean(
-      actionsBar.querySelector(
-        'button[aria-label*="Good" i], button[aria-label*="Bad" i], button[aria-label*="有帮助"], button[aria-label*="没有帮助"], button[aria-label*="赞"], button[data-test-id*="thumb"], mat-icon[fonticon="thumb_up"], mat-icon[fonticon="thumb_down"]'
-      )
-    );
+  function createCopyButton(block) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'gob-action-btn';
+    btn.textContent = '📋 复制代码';
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      copyCodeWithFeedback(block, btn);
+    });
+    return btn;
   }
 
-  function isResponseFullyFinished(respEl) {
-    if (isStopButtonVisible()) return false;
-    return hasRealFeedbackButtons(respEl);
-  }
-
-  function styleAndCollapseCodeBlocks(rootEl) {
-    if (!rootEl) return;
-    const blocks = rootEl.querySelectorAll('code-block, pre');
+  function styleAndCollapseCodeBlocks() {
+    const blocks = document.querySelectorAll('model-response code-block, model-response pre');
     blocks.forEach(block => {
       if (block.closest('code-block') && block.tagName === 'PRE') return;
-      if (block.dataset.gobCodeProcessed) return;
-      block.dataset.gobCodeProcessed = '1';
-      block.classList.add('gob-code-collapsed');
 
-      block.addEventListener('click', (e) => {
-        if (block.classList.contains('gob-code-collapsed')) {
+      if (!block.dataset.gobCodeProcessed) {
+        block.dataset.gobCodeProcessed = '1';
+        block.classList.add('gob-code-collapsed');
+      }
+
+      if (!block.querySelector('.gob-collapsed-bar')) {
+        const collapsedBar = document.createElement('div');
+        collapsedBar.className = 'gob-collapsed-bar';
+
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'gob-collapsed-title';
+        const lang = detectLangLabel(block);
+        titleSpan.textContent = lang
+          ? `⬛ [${lang}] 代码已自动折叠（点击此处展开）`
+          : '⬛ 代码已自动折叠（点击此处展开）';
+
+        const copyBtn = createCopyButton(block);
+
+        collapsedBar.appendChild(titleSpan);
+        collapsedBar.appendChild(copyBtn);
+        collapsedBar.addEventListener('click', (e) => {
           e.stopPropagation();
           block.classList.remove('gob-code-collapsed');
-          if (!block.querySelector('.gob-recollapse-bar')) {
-            const bar = document.createElement('div');
-            bar.className = 'gob-recollapse-bar';
-            bar.textContent = '▴ 收起代码';
-            bar.addEventListener('click', (ev) => {
-              ev.stopPropagation();
-              block.classList.add('gob-code-collapsed');
-            });
-            block.insertBefore(bar, block.firstChild);
-          }
-        }
-      });
-    });
-  }
+        });
 
-  function revealResponse(respEl) {
-    respEl.removeAttribute('data-gob-streaming');
-    styleAndCollapseCodeBlocks(respEl);
-    window.dispatchEvent(new CustomEvent('gob-response-revealed', { detail: respEl }));
-  }
-
-  function scanResponses() {
-    const responses = document.querySelectorAll('model-response');
-    responses.forEach(r => {
-      if (!r.dataset.gobHandled) {
-        r.dataset.gobHandled = '1';
-        if (isResponseFullyFinished(r)) {
-          styleAndCollapseCodeBlocks(r);
-        } else {
-          r.setAttribute('data-gob-streaming', '1');
-        }
-      } else if (r.getAttribute('data-gob-streaming') === '1') {
-        if (isResponseFullyFinished(r)) {
-          revealResponse(r);
-        }
+        block.insertBefore(collapsedBar, block.firstChild);
       } else {
-        styleAndCollapseCodeBlocks(r);
+        const titleSpan = block.querySelector('.gob-collapsed-title');
+        const lang = detectLangLabel(block);
+        if (titleSpan && lang && !titleSpan.textContent.includes(`[${lang}]`)) {
+          titleSpan.textContent = `⬛ [${lang}] 代码已自动折叠（点击此处展开）`;
+        }
+      }
+
+      if (!block.querySelector('.gob-expanded-bar')) {
+        const expandedBar = document.createElement('div');
+        expandedBar.className = 'gob-expanded-bar';
+
+        const copyBtnExpanded = createCopyButton(block);
+        const collapseBtn = document.createElement('button');
+        collapseBtn.type = 'button';
+        collapseBtn.className = 'gob-action-btn';
+        collapseBtn.textContent = '▴ 收起代码';
+        collapseBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          block.classList.add('gob-code-collapsed');
+        });
+
+        expandedBar.appendChild(copyBtnExpanded);
+        expandedBar.appendChild(collapseBtn);
+        block.insertBefore(expandedBar, block.firstChild);
       }
     });
   }
 
-  const observer = new MutationObserver(scanResponses);
+  const observer = new MutationObserver(styleAndCollapseCodeBlocks);
   observer.observe(document.documentElement, { childList: true, subtree: true });
-  setInterval(scanResponses, 200);
+  styleAndCollapseCodeBlocks();
 })();
 """
 
@@ -361,8 +457,8 @@ def main():
                 header_lines.append(f"{m.group(1)}{m.group(2)}.{BUILD_REV}")
                 continue
         if line.startswith("// ==/UserScript=="):
-            header_lines.append("// @name:zh-CN        G-Obstructore（AI长对话防卡顿+Gemini一次性渲染）")
-            header_lines.append("// @description:zh-CN 精简大白话界面，保留全部原生按钮，Gemini彻底生成完毕才一次性渲染并折叠黑框代码")
+            header_lines.append("// @name:zh-CN        G-Obstructore（AI长对话防卡顿+纯黑代码一键复制折叠版）")
+            header_lines.append("// @description:zh-CN 精简大白话界面，保留全部原生按钮，Gemini纯黑代码块支持折叠态外置一键复制")
             header_lines.append(f"// @updateURL         {raw_url}")
             header_lines.append(f"// @downloadURL       {raw_url}")
         header_lines.append(line)
@@ -382,7 +478,7 @@ def main():
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write(new_header + new_body)
 
-    print("Synced successfully with bumped @version and strict stop+thumb button lock.")
+    print("Synced successfully (v6.1.11): added external Copy button on collapsed code bar.")
 
 
 if __name__ == "__main__":

@@ -36,8 +36,8 @@ ZH_BLOCK = r"""{
     lightCompTip: '关掉输入框里的拼写检查和自动纠错，粘贴几千字长文打字不卡。',
     findRestore: 'Ctrl+F 展开全部',
     findTip: '开启彻底移除模式后，按 Ctrl+F 搜索时自动先把隐藏消息放出来。',
-    wide: '超宽屏模式（已交由Stylus接管）',
-    wideTip: '宽屏已拆分至独立 Stylus 样式管理，此处无需开启。',
+    wide: '超宽屏模式（已由独立宽屏脚本接管）',
+    wideTip: '宽屏已拆分至独立油猴脚本管理，避免与原脚本冲突。',
     code: '折叠长代码块',
     codeTip: n => `历史消息里超过 ${n} 行的代码会自动收成一小条，防止刷屏。`,
     think: '折叠深度思考',
@@ -107,7 +107,7 @@ ENHANCER_JS = r"""
 
   const IS_GEMINI = location.hostname.includes('gemini.google.com');
 
-  // 1. Guard core navigation, search, sidebar toggle, and bottom message action buttons
+  // 1. Protect core navigation, search, sidebar toggle, and bottom message action bars
   const guardStyle = document.createElement('style');
   guardStyle.id = 'gob-ui-guard-style';
   guardStyle.textContent = `
@@ -148,8 +148,8 @@ ENHANCER_JS = r"""
   `;
   (document.head || document.documentElement).appendChild(guardStyle);
 
-  // 2. Gemini-only: Hide live streaming response until 100% complete,
-  //    display progress bar (with spinner fallback), then reveal all at once with collapsed black code blocks.
+  // 2. Gemini-only: Rely directly on Gemini's native Stop -> Send/Mic button state
+  //    (no extra progress bar card), reveal full response at once when done, and auto-collapse black code blocks.
   if (!IS_GEMINI) return;
 
   const geminiStyle = document.createElement('style');
@@ -157,75 +157,6 @@ ENHANCER_JS = r"""
   geminiStyle.textContent = `
     model-response[data-gob-streaming="1"] {
       display: none !important;
-    }
-
-    .gob-progress-card {
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 8px !important;
-      width: 100% !important;
-      box-sizing: border-box !important;
-      margin: 12px 0 !important;
-      padding: 14px 18px !important;
-      border-radius: 10px !important;
-      background: #14161a !important;
-      border: 1px solid #2b303b !important;
-      color: #e6edf3 !important;
-      font-family: system-ui, -apple-system, sans-serif !important;
-      font-size: 13px !important;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.22) !important;
-    }
-
-    .gob-progress-header {
-      display: flex !important;
-      justify-content: space-between !important;
-      align-items: center !important;
-      font-weight: 500 !important;
-    }
-
-    .gob-progress-track {
-      width: 100% !important;
-      height: 8px !important;
-      border-radius: 999px !important;
-      background: #262b36 !important;
-      overflow: hidden !important;
-    }
-
-    .gob-progress-fill {
-      height: 100% !important;
-      width: 5% !important;
-      border-radius: 999px !important;
-      background: linear-gradient(90deg, #3b82f6, #10b981) !important;
-      transition: width 0.18s ease-out !important;
-    }
-
-    .gob-spinner-fallback {
-      display: flex !important;
-      align-items: center !important;
-      gap: 10px !important;
-      width: 100% !important;
-      box-sizing: border-box !important;
-      padding: 12px 16px !important;
-      margin: 12px 0 !important;
-      border-radius: 10px !important;
-      background: #14161a !important;
-      border: 1px solid #2b303b !important;
-      color: #e6edf3 !important;
-      font-size: 13px !important;
-    }
-
-    .gob-spinner-ring {
-      width: 16px !important;
-      height: 16px !important;
-      border: 2px solid rgba(255,255,255,0.2) !important;
-      border-top-color: #3b82f6 !important;
-      border-radius: 50% !important;
-      animation: gobSpin 0.8s linear infinite !important;
-      flex-shrink: 0 !important;
-    }
-
-    @keyframes gobSpin {
-      to { transform: rotate(360deg); }
     }
 
     model-response code-block,
@@ -296,12 +227,20 @@ ENHANCER_JS = r"""
       el.dataset.gobHandled = '1';
     });
     readyToIntercept = true;
-  }, 1000);
+  }, 800);
 
-  function isGeminiBusy() {
+  function isStopButtonActive() {
     return Boolean(
       document.querySelector(
-        'button[aria-label*="Stop" i], button[aria-label*="停止"], .stop-icon, mat-icon[fonticon="stop"]'
+        'button[aria-label*="Stop" i], button[aria-label*="停止"], .stop-icon, mat-icon[fonticon="stop"], mat-icon[data-mat-icon-name="stop"]'
+      )
+    );
+  }
+
+  function isSendOrMicButtonIdle() {
+    return Boolean(
+      document.querySelector(
+        'button[aria-label*="Send" i], button[aria-label*="发送"], button[aria-label*="Microphone" i], button[aria-label*="麦克风"], mat-icon[fonticon="send"], mat-icon[fonticon="mic"]'
       )
     );
   }
@@ -310,7 +249,7 @@ ENHANCER_JS = r"""
     if (!respEl) return false;
     return Boolean(
       respEl.querySelector(
-        'message-actions, button[aria-label*="Good response" i], button[aria-label*="Copy" i], button[aria-label*="复制"]'
+        'message-actions, button[aria-label*="Good response" i], button[aria-label*="有帮助"], button[aria-label*="Copy" i], button[aria-label*="复制"]'
       )
     );
   }
@@ -343,96 +282,62 @@ ENHANCER_JS = r"""
     });
   }
 
-  function finishActiveJob() {
+  function revealResponseNow() {
     if (!activeJob) return;
-    const { responseEl, card, timer } = activeJob;
+    const { responseEl, timer } = activeJob;
     clearInterval(timer);
-
-    if (card && !card.dataset.fallbackMode) {
-      const fill = card.querySelector('.gob-progress-fill');
-      const pct = card.querySelector('.gob-progress-pct');
-      if (fill) fill.style.width = '100%';
-      if (pct) pct.textContent = '100%';
+    if (responseEl) {
+      responseEl.removeAttribute('data-gob-streaming');
+      styleAndCollapseCodeBlocks(responseEl);
     }
-
-    setTimeout(() => {
-      if (responseEl) {
-        responseEl.removeAttribute('data-gob-streaming');
-        styleAndCollapseCodeBlocks(responseEl);
-      }
-      if (card && card.parentNode) card.remove();
-      activeJob = null;
-    }, 150);
+    activeJob = null;
   }
 
-  function startCurtainFor(responseEl) {
+  function hideUntilComplete(responseEl) {
     if (!responseEl || responseEl.dataset.gobHandled) return;
     responseEl.dataset.gobHandled = '1';
     responseEl.setAttribute('data-gob-streaming', '1');
 
-    const card = document.createElement('div');
-    card.className = 'gob-progress-card';
-    card.innerHTML = `
-      <div class="gob-progress-header">
-        <span class="gob-progress-label">⏳ 正在后台生成完整回答（已接收 0 字，完成后 100% 一次性渲染）</span>
-        <span class="gob-progress-pct">5%</span>
-      </div>
-      <div class="gob-progress-track">
-        <div class="gob-progress-fill"></div>
-      </div>
-    `;
-
-    responseEl.parentNode.insertBefore(card, responseEl);
-
-    let lastLen = (responseEl.textContent || '').length;
-    let stallTicks = 0;
-    let progress = 5;
-    let seenBusy = isGeminiBusy();
+    let lastTextLen = (responseEl.textContent || '').trim().length;
+    let lastChangeAt = Date.now();
+    let seenStop = isStopButtonActive();
 
     const timer = setInterval(() => {
-      const barVisible = card.isConnected && card.offsetHeight > 0 && card.querySelector('.gob-progress-fill');
+      const stopNow = isStopButtonActive();
+      const idleBtnNow = isSendOrMicButtonIdle();
+      const actionsReady = hasBottomActionBar(responseEl);
       const curLen = (responseEl.textContent || '').trim().length;
-      const busyNow = isGeminiBusy();
-      if (busyNow) seenBusy = true;
 
-      if (curLen > lastLen) {
-        lastLen = curLen;
-        stallTicks = 0;
-        progress = Math.min(94, progress + Math.max(1.8, (94 - progress) * 0.14));
-      } else {
-        stallTicks += 1;
-        progress = Math.min(94, progress + 0.4);
+      if (stopNow) seenStop = true;
+      if (curLen !== lastTextLen) {
+        lastTextLen = curLen;
+        lastChangeAt = Date.now();
       }
 
-      if (!barVisible || stallTicks >= 16) {
-        if (!card.dataset.fallbackMode) {
-          card.dataset.fallbackMode = '1';
-          card.className = 'gob-spinner-fallback';
-          card.innerHTML = `<span class="gob-spinner-ring"></span><span>正在生成完整回答（已切换转圈等待）…</span>`;
-        }
-      } else if (!card.dataset.fallbackMode) {
-        const fill = card.querySelector('.gob-progress-fill');
-        const pct = card.querySelector('.gob-progress-pct');
-        const lbl = card.querySelector('.gob-progress-label');
-        if (fill) fill.style.width = `${Math.round(progress)}%`;
-        if (pct) pct.textContent = `${Math.round(progress)}%`;
-        if (lbl) lbl.textContent = `⏳ 正在后台生成完整回答（已接收 ${curLen} 字，完成后 100% 一次性渲染）`;
-      }
+      const idleDuration = Date.now() - lastChangeAt;
 
-      const done = (!busyNow && seenBusy && curLen > 0) || (!busyNow && hasBottomActionBar(responseEl) && curLen > 0);
-      if (done) {
-        finishActiveJob();
-      }
-    }, 180);
+      // 1) Bottom action bar appeared -> definitely finished
+      // 2) Native button switched back from Stop to Send/Mic -> definitely finished
+      // 3) Hard failsafe: text stopped growing for 2.5s -> force reveal so it never hangs blank
+      const finished =
+        (actionsReady && curLen > 0) ||
+        (seenStop && !stopNow && curLen > 0) ||
+        (!stopNow && idleBtnNow && curLen > 0 && idleDuration > 500) ||
+        (curLen > 0 && idleDuration > 2500);
 
-    activeJob = { responseEl, card, timer };
+      if (finished) {
+        revealResponseNow();
+      }
+    }, 120);
+
+    activeJob = { responseEl, timer };
   }
 
   const observer = new MutationObserver(() => {
     const responses = document.querySelectorAll('model-response');
     responses.forEach(r => {
       if (readyToIntercept && !r.dataset.gobHandled && !hasBottomActionBar(r) && !activeJob) {
-        startCurtainFor(r);
+        hideUntilComplete(r);
       } else if (!r.hasAttribute('data-gob-streaming')) {
         styleAndCollapseCodeBlocks(r);
       }
@@ -500,7 +405,7 @@ def main():
             continue
         if line.startswith("// ==/UserScript=="):
             header_lines.append("// @name:zh-CN        G-Obstructore（AI长对话防卡顿+Gemini一次性渲染）")
-            header_lines.append("// @description:zh-CN 精简大白话界面，保留全部原生按钮，Gemini进度条100%一次性渲染与纯黑折叠代码")
+            header_lines.append("// @description:zh-CN 精简大白话界面，保留全部原生按钮，Gemini随停止按钮结束一次性渲染并折叠黑框代码")
             header_lines.append(f"// @updateURL         {raw_url}")
             header_lines.append(f"// @downloadURL       {raw_url}")
         header_lines.append(line)

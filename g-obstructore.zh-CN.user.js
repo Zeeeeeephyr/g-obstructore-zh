@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         G-Obstructore
 // @namespace    https://chatgpt.com/
-// @version      6.3.1
+// @version      6.3.1.7
 // @description  Speeds up and tidies long ChatGPT, DeepSeek, Claude & Gemini chats
 // @author       lucz
 // @match        https://chatgpt.com/*
@@ -3775,7 +3775,7 @@
 
   const IS_GEMINI = location.hostname.includes('gemini.google.com');
 
-  // 1. Protect core navigation, search, sidebar toggle, and bottom message action bars
+  // 1. Protect core navigation, search, sidebar toggle, and finished bottom action bars
   const guardStyle = document.createElement('style');
   guardStyle.id = 'gob-ui-guard-style';
   guardStyle.textContent = `
@@ -3797,27 +3797,19 @@
       pointer-events: auto !important;
     }
 
-    message-actions,
-    .response-footer,
+    model-response:not([data-gob-streaming="1"]) message-actions,
+    model-response:not([data-gob-streaming="1"]) .response-footer,
     [data-testid="message-actions"],
-    .model-response-text + div,
-    .ds-markdown + div,
-    div:has(> button[aria-label*="Copy" i]),
-    div:has(> button[aria-label*="复制"]),
-    div:has(> button[aria-label*="Good response" i]),
-    div:has(> button[aria-label*="Bad response" i]),
-    div:has(> button[aria-label*="Redo" i]),
-    div:has(> button[aria-label*="Regenerate" i]) {
+    .ds-markdown + div {
       opacity: 1 !important;
       visibility: visible !important;
-      display: flex !important;
       pointer-events: auto !important;
     }
   `;
   (document.head || document.documentElement).appendChild(guardStyle);
 
-  // 2. Gemini-only: Strictly hide <model-response> until its bottom action bar appears
-  //    (zero premature timeout), then reveal all at once, widen containers, and collapse code blocks.
+  // 2. Gemini-only: Strictly lock <model-response> hidden while Stop button is active
+  //    or before feedback thumb buttons appear inside <message-actions>.
   if (!IS_GEMINI) return;
 
   const geminiStyle = document.createElement('style');
@@ -3887,24 +3879,32 @@
   `;
   (document.head || document.documentElement).appendChild(geminiStyle);
 
-  let readyToIntercept = false;
-  setTimeout(() => {
-    document.querySelectorAll('model-response').forEach(el => {
-      el.dataset.gobHandled = '1';
-    });
-    readyToIntercept = true;
-  }, 800);
+  function isStopButtonVisible() {
+    const candidates = document.querySelectorAll(
+      'button[aria-label*="Stop" i], button[aria-label*="停止"], .stop-icon, mat-icon[fonticon="stop"], mat-icon[data-mat-icon-name="stop"]'
+    );
+    for (const el of candidates) {
+      if (el.offsetParent !== null || el.getBoundingClientRect().width > 0) {
+        return true;
+      }
+    }
+    return false;
+  }
 
-  // Only true when the response has completely finished and rendered its bottom toolbar
-  function isResponseFullyFinished(respEl) {
+  function hasRealFeedbackButtons(respEl) {
     if (!respEl) return false;
-    const textLen = (respEl.textContent || '').trim().length;
-    if (textLen === 0) return false;
+    const actionsBar = respEl.querySelector('message-actions');
+    if (!actionsBar) return false;
     return Boolean(
-      respEl.querySelector(
-        'message-actions, button[aria-label*="Good response" i], button[aria-label*="Bad response" i], button[aria-label*="有帮助"], button[aria-label*="没有帮助"], button[aria-label*="Copy" i], button[aria-label*="复制"], button[aria-label*="Redo" i], button[aria-label*="重新生成"], button[aria-label*="More" i], button[aria-label*="更多"]'
+      actionsBar.querySelector(
+        'button[aria-label*="Good" i], button[aria-label*="Bad" i], button[aria-label*="有帮助"], button[aria-label*="没有帮助"], button[aria-label*="赞"], button[data-test-id*="thumb"], mat-icon[fonticon="thumb_up"], mat-icon[fonticon="thumb_down"]'
       )
     );
+  }
+
+  function isResponseFullyFinished(respEl) {
+    if (isStopButtonVisible()) return false;
+    return hasRealFeedbackButtons(respEl);
   }
 
   function styleAndCollapseCodeBlocks(rootEl) {
@@ -3935,7 +3935,7 @@
     });
   }
 
-  function revealAndFormat(respEl) {
+  function revealResponse(respEl) {
     respEl.removeAttribute('data-gob-streaming');
     styleAndCollapseCodeBlocks(respEl);
     window.dispatchEvent(new CustomEvent('gob-response-revealed', { detail: respEl }));
@@ -3945,16 +3945,15 @@
     const responses = document.querySelectorAll('model-response');
     responses.forEach(r => {
       if (!r.dataset.gobHandled) {
-        if (!readyToIntercept || isResponseFullyFinished(r)) {
-          r.dataset.gobHandled = '1';
+        r.dataset.gobHandled = '1';
+        if (isResponseFullyFinished(r)) {
           styleAndCollapseCodeBlocks(r);
         } else {
-          r.dataset.gobHandled = '1';
           r.setAttribute('data-gob-streaming', '1');
         }
       } else if (r.getAttribute('data-gob-streaming') === '1') {
         if (isResponseFullyFinished(r)) {
-          revealAndFormat(r);
+          revealResponse(r);
         }
       } else {
         styleAndCollapseCodeBlocks(r);
@@ -3964,5 +3963,5 @@
 
   const observer = new MutationObserver(scanResponses);
   observer.observe(document.documentElement, { childList: true, subtree: true });
-  setInterval(scanResponses, 250);
+  setInterval(scanResponses, 200);
 })();

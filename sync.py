@@ -148,8 +148,8 @@ ENHANCER_JS = r"""
   `;
   (document.head || document.documentElement).appendChild(guardStyle);
 
-  // 2. Gemini-only: Rely directly on Gemini's native Stop -> Send/Mic button state
-  //    (no extra progress bar card), reveal full response at once when done, and auto-collapse black code blocks.
+  // 2. Gemini-only: Strictly hide <model-response> until its bottom action bar appears
+  //    (zero premature timeout), then reveal all at once, widen containers, and collapse code blocks.
   if (!IS_GEMINI) return;
 
   const geminiStyle = document.createElement('style');
@@ -220,8 +220,6 @@ ENHANCER_JS = r"""
   (document.head || document.documentElement).appendChild(geminiStyle);
 
   let readyToIntercept = false;
-  let activeJob = null;
-
   setTimeout(() => {
     document.querySelectorAll('model-response').forEach(el => {
       el.dataset.gobHandled = '1';
@@ -229,27 +227,14 @@ ENHANCER_JS = r"""
     readyToIntercept = true;
   }, 800);
 
-  function isStopButtonActive() {
-    return Boolean(
-      document.querySelector(
-        'button[aria-label*="Stop" i], button[aria-label*="停止"], .stop-icon, mat-icon[fonticon="stop"], mat-icon[data-mat-icon-name="stop"]'
-      )
-    );
-  }
-
-  function isSendOrMicButtonIdle() {
-    return Boolean(
-      document.querySelector(
-        'button[aria-label*="Send" i], button[aria-label*="发送"], button[aria-label*="Microphone" i], button[aria-label*="麦克风"], mat-icon[fonticon="send"], mat-icon[fonticon="mic"]'
-      )
-    );
-  }
-
-  function hasBottomActionBar(respEl) {
+  // Only true when the response has completely finished and rendered its bottom toolbar
+  function isResponseFullyFinished(respEl) {
     if (!respEl) return false;
+    const textLen = (respEl.textContent || '').trim().length;
+    if (textLen === 0) return false;
     return Boolean(
       respEl.querySelector(
-        'message-actions, button[aria-label*="Good response" i], button[aria-label*="有帮助"], button[aria-label*="Copy" i], button[aria-label*="复制"]'
+        'message-actions, button[aria-label*="Good response" i], button[aria-label*="Bad response" i], button[aria-label*="有帮助"], button[aria-label*="没有帮助"], button[aria-label*="Copy" i], button[aria-label*="复制"], button[aria-label*="Redo" i], button[aria-label*="重新生成"], button[aria-label*="More" i], button[aria-label*="更多"]'
       )
     );
   }
@@ -282,69 +267,36 @@ ENHANCER_JS = r"""
     });
   }
 
-  function revealResponseNow() {
-    if (!activeJob) return;
-    const { responseEl, timer } = activeJob;
-    clearInterval(timer);
-    if (responseEl) {
-      responseEl.removeAttribute('data-gob-streaming');
-      styleAndCollapseCodeBlocks(responseEl);
-    }
-    activeJob = null;
+  function revealAndFormat(respEl) {
+    respEl.removeAttribute('data-gob-streaming');
+    styleAndCollapseCodeBlocks(respEl);
+    window.dispatchEvent(new CustomEvent('gob-response-revealed', { detail: respEl }));
   }
 
-  function hideUntilComplete(responseEl) {
-    if (!responseEl || responseEl.dataset.gobHandled) return;
-    responseEl.dataset.gobHandled = '1';
-    responseEl.setAttribute('data-gob-streaming', '1');
-
-    let lastTextLen = (responseEl.textContent || '').trim().length;
-    let lastChangeAt = Date.now();
-    let seenStop = isStopButtonActive();
-
-    const timer = setInterval(() => {
-      const stopNow = isStopButtonActive();
-      const idleBtnNow = isSendOrMicButtonIdle();
-      const actionsReady = hasBottomActionBar(responseEl);
-      const curLen = (responseEl.textContent || '').trim().length;
-
-      if (stopNow) seenStop = true;
-      if (curLen !== lastTextLen) {
-        lastTextLen = curLen;
-        lastChangeAt = Date.now();
-      }
-
-      const idleDuration = Date.now() - lastChangeAt;
-
-      // 1) Bottom action bar appeared -> definitely finished
-      // 2) Native button switched back from Stop to Send/Mic -> definitely finished
-      // 3) Hard failsafe: text stopped growing for 2.5s -> force reveal so it never hangs blank
-      const finished =
-        (actionsReady && curLen > 0) ||
-        (seenStop && !stopNow && curLen > 0) ||
-        (!stopNow && idleBtnNow && curLen > 0 && idleDuration > 500) ||
-        (curLen > 0 && idleDuration > 2500);
-
-      if (finished) {
-        revealResponseNow();
-      }
-    }, 120);
-
-    activeJob = { responseEl, timer };
-  }
-
-  const observer = new MutationObserver(() => {
+  function scanResponses() {
     const responses = document.querySelectorAll('model-response');
     responses.forEach(r => {
-      if (readyToIntercept && !r.dataset.gobHandled && !hasBottomActionBar(r) && !activeJob) {
-        hideUntilComplete(r);
-      } else if (!r.hasAttribute('data-gob-streaming')) {
+      if (!r.dataset.gobHandled) {
+        if (!readyToIntercept || isResponseFullyFinished(r)) {
+          r.dataset.gobHandled = '1';
+          styleAndCollapseCodeBlocks(r);
+        } else {
+          r.dataset.gobHandled = '1';
+          r.setAttribute('data-gob-streaming', '1');
+        }
+      } else if (r.getAttribute('data-gob-streaming') === '1') {
+        if (isResponseFullyFinished(r)) {
+          revealAndFormat(r);
+        }
+      } else {
         styleAndCollapseCodeBlocks(r);
       }
     });
-  });
+  }
 
+  const observer = new MutationObserver(scanResponses);
   observer.observe(document.documentElement, { childList: true, subtree: true });
+  setInterval(scanResponses, 250);
 })();
 """
 
@@ -405,7 +357,7 @@ def main():
             continue
         if line.startswith("// ==/UserScript=="):
             header_lines.append("// @name:zh-CN        G-Obstructore（AI长对话防卡顿+Gemini一次性渲染）")
-            header_lines.append("// @description:zh-CN 精简大白话界面，保留全部原生按钮，Gemini随停止按钮结束一次性渲染并折叠黑框代码")
+            header_lines.append("// @description:zh-CN 精简大白话界面，保留全部原生按钮，Gemini彻底生成完毕才一次性渲染并折叠黑框代码")
             header_lines.append(f"// @updateURL         {raw_url}")
             header_lines.append(f"// @downloadURL       {raw_url}")
         header_lines.append(line)
@@ -425,7 +377,7 @@ def main():
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write(new_header + new_body)
 
-    print("Updated sync.py and generated clean userscript successfully.")
+    print("Updated sync.py successfully.")
 
 
 if __name__ == "__main__":

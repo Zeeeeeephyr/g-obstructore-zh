@@ -4,7 +4,7 @@ import urllib.request
 
 UPSTREAM_URL = "https://update.greasyfork.org/scripts/573384/G-Obstructore.user.js"
 OUTPUT_FILE = "g-obstructore.zh-CN.user.js"
-BUILD_REV = "11"
+BUILD_REV = "12"
 
 ZH_BLOCK = r"""{
     hiddenN: n => `已折叠 ${n} 条旧消息`,
@@ -113,18 +113,36 @@ ENHANCER_JS = r"""
   guardStyle.id = 'gob-ui-guard-style';
   guardStyle.textContent = `
     button[data-test-id="side-nav-menu-button"],
-    button[aria-label*="Main menu"],
+    button[data-test-id="settings-and-help-button"],
+    button[aria-label*="Main menu" i],
+    button[aria-label*="Settings" i],
+    button[aria-label*="设置"],
     button[aria-label*="menu" i],
     button[aria-label*="sidebar" i],
     button[aria-label*="Search" i],
     button[aria-label*="搜索"],
     button[aria-label*="折叠"],
     button[aria-label*="展开"],
+    side-nav-action-button,
+    side-nav-action-button button,
+    .bottom-bar-actions button,
     nav button,
     header button,
     [data-testid="sidebar-toggle-button"],
     [data-testid="close-sidebar-button"],
     [data-testid="open-sidebar-button"] {
+      display: inline-flex !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+      transform: none !important;
+    }
+
+    message-actions,
+    message-actions > div,
+    .actions-container-v2,
+    .response-footer {
+      display: flex !important;
       opacity: 1 !important;
       visibility: visible !important;
       pointer-events: auto !important;

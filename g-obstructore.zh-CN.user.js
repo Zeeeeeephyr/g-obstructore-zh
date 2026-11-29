@@ -15,8 +15,8 @@
 // @license      MIT
 // @name:zh-CN        G-Obstructore（AI长对话防卡顿+真宽屏+Gemini一次性渲染）
 // @description:zh-CN 大白话中文界面，保留侧边栏与底部按钮，支持全平台真宽屏及Gemini进度条一次性渲染黑框折叠代码
-// @updateURL         https://raw.githubusercontent.com/YOUR_USERNAME/g-obstructore-zh/main/g-obstructore.zh-CN.user.js
-// @downloadURL       https://raw.githubusercontent.com/YOUR_USERNAME/g-obstructore-zh/main/g-obstructore.zh-CN.user.js
+// @updateURL         https://raw.githubusercontent.com/Zeeeeeephyr/g-obstructore-zh/main/g-obstructore.zh-CN.user.js
+// @downloadURL       https://raw.githubusercontent.com/Zeeeeeephyr/g-obstructore-zh/main/g-obstructore.zh-CN.user.js
 // ==/UserScript==
 
 (() => {

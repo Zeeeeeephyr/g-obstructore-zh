@@ -4,7 +4,7 @@ import urllib.request
 
 UPSTREAM_URL = "https://update.greasyfork.org/scripts/573384/G-Obstructore.user.js"
 OUTPUT_FILE = "g-obstructore.zh-CN.user.js"
-BUILD_REV = "12"
+BUILD_REV = "13"
 
 ZH_BLOCK = r"""{
     hiddenN: n => `已折叠 ${n} 条旧消息`,
@@ -108,7 +108,7 @@ ENHANCER_JS = r"""
 
   const IS_GEMINI = location.hostname.includes('gemini.google.com');
 
-  // 1. Protect core navigation, sidebar toggle, search, and bottom message action bars
+  // 1. Restore all bottom action bars and sidebar buttons hidden when "Disable animations" (noAnim) is enabled
   const guardStyle = document.createElement('style');
   guardStyle.id = 'gob-ui-guard-style';
   guardStyle.textContent = `
@@ -141,21 +141,19 @@ ENHANCER_JS = r"""
     message-actions,
     message-actions > div,
     .actions-container-v2,
-    .response-footer {
-      display: flex !important;
-      opacity: 1 !important;
-      visibility: visible !important;
-      pointer-events: auto !important;
-    }
-
-    message-actions,
     .response-footer,
     [data-testid="message-actions"],
+    .model-response-text + div,
     .ds-markdown + div,
+    div:has(> button[aria-label*="Copy" i]),
+    div:has(> button[aria-label*="复制"]),
     div:has(> button[aria-label*="Good response" i]),
     div:has(> button[aria-label*="Bad response" i]),
     div:has(> button[aria-label*="Redo" i]),
-    div:has(> button[aria-label*="Regenerate" i]) {
+    div:has(> button[aria-label*="Regenerate" i]),
+    div:has(> button[aria-label*="More" i]),
+    div:has(> button[aria-label*="更多"]) {
+      display: flex !important;
       opacity: 1 !important;
       visibility: visible !important;
       pointer-events: auto !important;

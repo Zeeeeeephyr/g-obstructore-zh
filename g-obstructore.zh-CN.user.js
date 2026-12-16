@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         G-Obstructore
 // @namespace    https://chatgpt.com/
-// @version      6.3.1.14
+// @version      6.4.14
 // @description  Speeds up and tidies long ChatGPT, DeepSeek, Claude & Gemini chats
 // @author       lucz
 // @match        https://chatgpt.com/*
@@ -25,7 +25,7 @@
     if (window.__gObstructoreLoaded) return;
     window.__gObstructoreLoaded = true;
 
-    const VERSION = '6.3';
+    const VERSION = '6.4';
     const CFG_KEY = 'gocfg';
     const STAR_PREFIX = 'gostars:';
     const NEAR_BOTTOM_PX = 400;
@@ -112,7 +112,11 @@
             code: 'Сворачивать длинный код',
             codeTip: n => `Блоки кода длиннее ${n} строк в старых сообщениях сворачиваются.`,
             think: 'Сворачивать размышления',
-            thinkTip: 'Блоки размышлений модели в старых ответах сворачиваются (DeepSeek).',
+            thinkTip: 'Блоки размышлений модели в старых ответах сворачиваются.',
+            showStep: 'Шаг показа:',
+            showStepTip: 'Сколько сообщений открывать кнопкой «Показать ещё».',
+            codeLinesLabel: 'Порог кода (строк):',
+            codeLinesTip: 'Минимальное число строк для сворачивания блока кода.',
             navBtns: 'Кнопки ▲▼ к вашим сообщениям',
             navTip: 'То же самое делают Alt+↑ и Alt+↓.',
             starBtn: 'Кнопка 📌 при наведении',
@@ -130,16 +134,20 @@
             toggle: 'Вкл/выкл (Alt+Shift+G)',
             toc: '📑 Оглавление',
             tocSearch: 'Поиск по вопросам…',
+            tocSearchAll: 'Поиск по всему чату…',
+            tocQuestions: 'Вопросы',
+            tocAll: 'Весь чат',
             tocEmpty: 'Пока нет сообщений',
             tocNone: 'Ничего не найдено',
             tocHidden: 'скрыто',
             historyLoading: 'Загружаем весь диалог…',
-            historyReady: n => `Весь диалог: ${fmt(n)} сообщений`,
+            historyReady: n => `Весь диалог: ${fmt(n)} ${plural(n, ['сообщение', 'сообщения', 'сообщений'])}`,
             historyFail: 'Не удалось загрузить весь диалог. Повторите попытку.',
             historyRetry: 'Повторить загрузку',
             historyRemote: 'не на странице',
             historyMessage: 'Сообщение',
             historyClose: 'Закрыть просмотр',
+            readerCopy: 'Копировать сообщение',
             historyPrev: 'Предыдущее',
             historyNext: 'Следующее',
             historyImage: '[Изображение]',
@@ -207,7 +215,11 @@
             code: 'Collapse long code',
             codeTip: n => `Code blocks longer than ${n} lines in older messages get collapsed.`,
             think: 'Collapse reasoning',
-            thinkTip: 'Model reasoning blocks in older answers get collapsed (DeepSeek).',
+            thinkTip: 'Model reasoning blocks in older answers get collapsed.',
+            showStep: 'Reveal step:',
+            showStepTip: 'How many messages the "Show more" button reveals.',
+            codeLinesLabel: 'Code threshold (lines):',
+            codeLinesTip: 'Minimum lines before a code block gets collapsed.',
             navBtns: '▲▼ buttons for your messages',
             navTip: 'Alt+↑ and Alt+↓ do the same.',
             starBtn: '📌 button on hover',
@@ -225,16 +237,20 @@
             toggle: 'Toggle (Alt+Shift+G)',
             toc: '📑 Outline',
             tocSearch: 'Search your questions…',
+            tocSearchAll: 'Search the whole chat…',
+            tocQuestions: 'Questions',
+            tocAll: 'Whole chat',
             tocEmpty: 'No messages yet',
             tocNone: 'Nothing found',
             tocHidden: 'hidden',
             historyLoading: 'Loading the whole conversation…',
-            historyReady: n => `Whole conversation: ${fmt(n)} messages`,
+            historyReady: n => `Whole conversation: ${fmt(n)} ${plural(n, ['message', 'messages'])}`,
             historyFail: 'Could not load the whole conversation. Please retry.',
             historyRetry: 'Retry loading',
             historyRemote: 'not on page',
             historyMessage: 'Message',
             historyClose: 'Close preview',
+            readerCopy: 'Copy message',
             historyPrev: 'Previous',
             historyNext: 'Next',
             historyImage: '[Image]',
@@ -396,7 +412,11 @@
             code: 'Collapse long code',
             codeTip: n => `Code blocks longer than ${n} lines in older messages get collapsed.`,
             think: 'Collapse reasoning',
-            thinkTip: 'Model reasoning blocks in older answers get collapsed (DeepSeek).',
+            thinkTip: 'Model reasoning blocks in older answers get collapsed.',
+            showStep: 'Reveal step:',
+            showStepTip: 'How many messages the "Show more" button reveals.',
+            codeLinesLabel: 'Code threshold (lines):',
+            codeLinesTip: 'Minimum lines before a code block gets collapsed.',
             navBtns: '▲▼ buttons for your messages',
             navTip: 'Alt+↑ and Alt+↓ do the same.',
             starBtn: '📌 button on hover',
@@ -414,16 +434,20 @@
             toggle: 'Toggle (Alt+Shift+G)',
             toc: '📑 Outline',
             tocSearch: 'Search your questions…',
+            tocSearchAll: 'Search the whole chat…',
+            tocQuestions: 'Questions',
+            tocAll: 'Whole chat',
             tocEmpty: 'No messages yet',
             tocNone: 'Nothing found',
             tocHidden: 'hidden',
             historyLoading: 'Loading the whole conversation…',
-            historyReady: n => `Whole conversation: ${fmt(n)} messages`,
+            historyReady: n => `Whole conversation: ${fmt(n)} ${plural(n, ['message', 'messages'])}`,
             historyFail: 'Could not load the whole conversation. Please retry.',
             historyRetry: 'Retry loading',
             historyRemote: 'not on page',
             historyMessage: 'Message',
             historyClose: 'Close preview',
+            readerCopy: 'Copy message',
             historyPrev: 'Previous',
             historyNext: 'Next',
             historyImage: '[Image]',
@@ -585,7 +609,11 @@
             code: 'Collapse long code',
             codeTip: n => `Code blocks longer than ${n} lines in older messages get collapsed.`,
             think: 'Collapse reasoning',
-            thinkTip: 'Model reasoning blocks in older answers get collapsed (DeepSeek).',
+            thinkTip: 'Model reasoning blocks in older answers get collapsed.',
+            showStep: 'Reveal step:',
+            showStepTip: 'How many messages the "Show more" button reveals.',
+            codeLinesLabel: 'Code threshold (lines):',
+            codeLinesTip: 'Minimum lines before a code block gets collapsed.',
             navBtns: '▲▼ buttons for your messages',
             navTip: 'Alt+↑ and Alt+↓ do the same.',
             starBtn: '📌 button on hover',
@@ -603,16 +631,20 @@
             toggle: 'Toggle (Alt+Shift+G)',
             toc: '📑 Outline',
             tocSearch: 'Search your questions…',
+            tocSearchAll: 'Search the whole chat…',
+            tocQuestions: 'Questions',
+            tocAll: 'Whole chat',
             tocEmpty: 'No messages yet',
             tocNone: 'Nothing found',
             tocHidden: 'hidden',
             historyLoading: 'Loading the whole conversation…',
-            historyReady: n => `Whole conversation: ${fmt(n)} messages`,
+            historyReady: n => `Whole conversation: ${fmt(n)} ${plural(n, ['message', 'messages'])}`,
             historyFail: 'Could not load the whole conversation. Please retry.',
             historyRetry: 'Retry loading',
             historyRemote: 'not on page',
             historyMessage: 'Message',
             historyClose: 'Close preview',
+            readerCopy: 'Copy message',
             historyPrev: 'Previous',
             historyNext: 'Next',
             historyImage: '[Image]',
@@ -822,7 +854,9 @@
         const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
             acceptNode: n => {
                 if (n.nodeType === 3) return NodeFilter.FILTER_ACCEPT;
-                if (isOwnUi(n) || hasSiteHiddenFlag(n) || /^(BUTTON|STYLE|SCRIPT|svg)$/i.test(n.tagName) || HIDDEN_CLASSES.some(c => n.classList?.contains(c))) {
+                if (isOwnUi(n) || hasSiteHiddenFlag(n) || /^(BUTTON|STYLE|SCRIPT|svg)$/i.test(n.tagName) ||
+                    HIDDEN_CLASSES.some(c => n.classList?.contains(c)) ||
+                    (n.tagName?.toUpperCase() === 'ANNOTATION' && n.closest('.katex-mathml'))) {
                     return NodeFilter.FILTER_REJECT;
                 }
                 return NodeFilter.FILTER_SKIP;
@@ -847,7 +881,7 @@
     function hasSiteHiddenFlag(node) {
         const hidden = node.getAttribute('hidden');
         return node.getAttribute('aria-hidden') === 'true' ||
-            (hidden != null && !(hidden === 'until-found' && node.getAttribute('data-cg-arc') === 'f'));
+            (hidden != null && !(hidden === 'until-found' && (node.getAttribute('data-cg-arc') === 'f' || node.getAttribute('data-cg-think') === 'c')));
     }
 
     function isSiteHidden(node) {
@@ -928,7 +962,7 @@
             accent: '#10a37f',
             match: () => /(^|\.)chatgpt\.com$/.test(location.hostname),
             composerSel: ['#prompt-textarea', '[data-testid="prompt-textarea"]', 'form .ProseMirror[contenteditable="true"]', 'form textarea'],
-            thinkSel: null,
+            thinkSel: '[data-testid="reasoning-block"], [class*="reasoning-content"]',
             root: () => {
                 const main = document.querySelector('main') || document.body;
                 return findGptContainer(main) || main;
@@ -959,18 +993,28 @@
                 const sel = '[data-message-author-role]';
                 const list = node.matches(sel) ? [node] : topLevelOnly(qsa(sel, node));
                 if (list.length) {
-                    return list.map(r => {
-                        const role = r.getAttribute('data-message-author-role') === 'user' ? 'user' : 'assistant';
-                        const el = role === 'user'
-                            ? (r.querySelector('[class*="whitespace-pre-wrap"]') || r)
-                            : (r.querySelector('[class*="prose"], .markdown') || r);
-                        return { role, el };
-                    });
+                    const out = [];
+                    for (const r of list) {
+                        const rawRole = r.getAttribute('data-message-author-role');
+                        if (rawRole !== 'user' && rawRole !== 'assistant') continue;
+                        const id = messageId(r);
+                        if (rawRole === 'user') {
+                            out.push({ role: 'user', el: r.querySelector('[class*="whitespace-pre-wrap"]') || r, id });
+                        } else {
+                            const blocks = topLevelOnly(qsa('[class*="prose"], .markdown', r));
+                            if (blocks.length === 1) out.push({ role: 'assistant', el: blocks[0], id });
+                            else if (blocks.length > 1) out.push({ role: 'assistant', el: r, els: blocks, id });
+                            else out.push({ role: 'assistant', el: r, id });
+                        }
+                    }
+                    if (out.length) return out;
                 }
                 const role = this.getRole(node);
                 if (role === 'user') return [{ role, el: node.querySelector('[class*="whitespace-pre-wrap"]') || node }];
                 const pr = topLevelOnly(qsa('[class*="prose"], .markdown', node));
-                return pr.length ? pr.map(el => ({ role, el })) : [{ role, el: node }];
+                if (pr.length === 1) return [{ role, el: pr[0] }];
+                if (pr.length > 1) return [{ role, el: node, els: pr }];
+                return [{ role, el: node }];
             },
 
             idOf: messageId,
@@ -995,7 +1039,9 @@
                     isCandidate(n, composer));
             },
 
-            getRole: n => (n.querySelector('.ds-markdown') ? 'assistant' : 'user'),
+            getRole(n) {
+                return n.querySelector('.ds-markdown') || (this.thinkSel && n.querySelector(this.thinkSel)) ? 'assistant' : 'user';
+            },
 
             parts(node) {
                 const role = this.getRole(node);
@@ -1014,7 +1060,7 @@
             accent: '#d97757',
             match: () => location.hostname === 'claude.ai',
             composerSel: ['[data-testid="chat-input"]', 'fieldset div.ProseMirror[contenteditable="true"]', 'div.ProseMirror[contenteditable="true"]'],
-            thinkSel: null,
+            thinkSel: '[data-testid="thinking-block"], [class*="thinking-block"]',
             root: () => document.querySelector('main') || document.body,
 
             getMessages(composer) {
@@ -1046,13 +1092,16 @@
             pairs: true,
             match: () => location.hostname === 'gemini.google.com',
             composerSel: ['rich-textarea .ql-editor', '.ql-editor[contenteditable="true"]'],
-            thinkSel: null,
+            thinkSel: 'model-thoughts, .thoughts-container',
             root: () => qs('#chat-history') || qs('infinite-scroller') || document.querySelector('main') || document.body,
 
             getMessages(composer) {
                 const root = this.root();
-                const turns = qsa('.conversation-container', root).filter(n =>
-                    n.querySelectorAll('user-query').length <= 1 && n.querySelectorAll('model-response').length <= 1);
+                const turns = qsa('.conversation-container', root).filter(n => {
+                    const q = n.querySelectorAll('user-query').length;
+                    const r = n.querySelectorAll('model-response').length;
+                    return (q + r) > 0 && q <= 1 && r <= 1;
+                });
                 if (turns.length) return topLevelOnly(turns).filter(n => isCandidate(n, composer));
                 return turnsViaCommonAncestor(qsa('user-query, model-response', root), composer);
             },
@@ -1138,7 +1187,13 @@
     async function readGptHistory(id, signal) {
         const session = await (await historyRequest('/api/auth/session', signal)).json();
         if (typeof session.accessToken !== 'string' || !session.accessToken) throw new Error(L.historyFail);
-        const options = { headers: { Authorization: `Bearer ${session.accessToken}`, Accept: 'application/json' } };
+        const headers = { Authorization: `Bearer ${session.accessToken}`, Accept: 'application/json' };
+        try {
+            const acc = document.cookie.match(/(?:^|;\s*)_account=([^;]+)/)?.[1];
+            const accountId = acc ? decodeURIComponent(acc) : '';
+            if (accountId) headers['ChatGPT-Account-Id'] = accountId;
+        } catch { }
+        const options = { headers };
         let endpoint = `/backend-api/conversations/${encodeURIComponent(id)}`;
         let data;
         try { data = await (await historyRequest(endpoint + '?num_turns=100', signal, options)).json(); }
@@ -1167,39 +1222,52 @@
     }
 
     async function readClaudeHistory(id, signal) {
-        const cookie = document.cookie.match(/(?:^|;\s*)lastActiveOrg=([^;]+)/)?.[1];
-        const org = cookie ? decodeURIComponent(cookie) : '';
-        const organizations = /^[\da-f-]{36}$/i.test(org) ? [{ uuid: org }]
-            : await (await historyRequest('/api/organizations', signal)).json();
-        if (!Array.isArray(organizations)) throw new Error(L.historyFail);
-        for (const organization of organizations) {
-            if (!/^[\da-f-]{36}$/i.test(organization?.uuid || '')) continue;
-            let data;
+        let org = '';
+        try {
+            const cookie = document.cookie.match(/(?:^|;\s*)lastActiveOrg=([^;]+)/)?.[1];
+            org = cookie ? decodeURIComponent(cookie) : '';
+        } catch { }
+        const tryOrg = async uuid => {
+            if (!/^[\da-f-]{36}$/i.test(uuid || '')) return null;
             try {
-                data = await (await historyRequest(`/api/organizations/${organization.uuid}/chat_conversations/${encodeURIComponent(id)}?tree=true&rendering_mode=messages&render_all_tools=true`, signal)).json();
+                return await (await historyRequest(`/api/organizations/${uuid}/chat_conversations/${encodeURIComponent(id)}?tree=true&rendering_mode=messages&render_all_tools=true`, signal)).json();
             } catch (error) {
-                if (error.status === 404) continue;
+                if (error.status === 404 || error.status === 403) return null;
                 throw error;
             }
-            if (!Array.isArray(data.chat_messages)) throw new Error(L.historyFail);
-            return historyLineage(data.chat_messages.map(m => ({ id: m.uuid, parent: m.parent_message_uuid, message: m })), data.current_leaf_message_uuid)
-                .map(({ message: m }) => {
-                    const role = m.sender === 'human' ? 'user' : m.sender === 'assistant' ? 'assistant' : null;
-                    const text = [Array.isArray(m.content) ? m.content.filter(b => b.type === 'text')
-                        .map(b => typeof b.text === 'string' ? b.text : '').join('\n\n') : typeof m.text === 'string' ? m.text : '', historyFiles(m.files)]
-                        .filter(Boolean).join('\n\n');
-                    return role && text.trim() ? { id: String(m.uuid), role, text } : null;
-                }).filter(Boolean);
+        };
+        let data = /^[\da-f-]{36}$/i.test(org) ? await tryOrg(org) : null;
+        if (!data) {
+            const organizations = await (await historyRequest('/api/organizations', signal)).json();
+            if (!Array.isArray(organizations)) throw new Error(L.historyFail);
+            for (const organization of organizations) {
+                if (organization?.uuid === org) continue;
+                data = await tryOrg(organization?.uuid);
+                if (data) break;
+            }
         }
-        throw new Error(L.historyFail);
+        if (!data || !Array.isArray(data.chat_messages)) throw new Error(L.historyFail);
+        return historyLineage(data.chat_messages.map(m => ({ id: m.uuid, parent: m.parent_message_uuid, message: m })), data.current_leaf_message_uuid)
+            .map(({ message: m }) => {
+                const role = m.sender === 'human' ? 'user' : m.sender === 'assistant' ? 'assistant' : null;
+                const blocks = Array.isArray(m.content) ? m.content.filter(b => b.type === 'text')
+                    .map(b => typeof b.text === 'string' ? b.text : '').filter(Boolean).join('\n\n') : '';
+                const body = blocks || (typeof m.text === 'string' ? m.text : '');
+                const files = historyFiles([...(Array.isArray(m.files) ? m.files : []), ...(Array.isArray(m.attachments) ? m.attachments : [])]);
+                const text = [body, files].filter(Boolean).join('\n\n');
+                return role && text.trim() ? { id: String(m.uuid), role, text } : null;
+            }).filter(Boolean);
     }
 
     async function readDeepSeekHistory(id, signal) {
         let token;
+        const rawToken = localStorage.getItem('userToken');
         try {
-            const stored = JSON.parse(localStorage.getItem('userToken') || 'null');
+            const stored = JSON.parse(rawToken || 'null');
             token = typeof stored === 'string' ? stored : stored?.value;
-        } catch { }
+        } catch {
+            if (typeof rawToken === 'string' && rawToken.trim()) token = rawToken.trim();
+        }
         if (typeof token !== 'string' || !token) throw new Error(L.historyFail);
         const query = new URLSearchParams({ chat_session_id: id, cache_version: '0', cache_reset_at: '0' });
         const data = await (await historyRequest('/api/v0/chat/history_messages?' + query, signal, {
@@ -1211,9 +1279,10 @@
         return historyLineage(payload.chat_messages.map(m => ({ id: m.message_id, parent: m.parent_id, message: m })), payload.chat_session?.current_message_id)
             .map(({ message: m }) => {
                 const role = m.role === 'USER' ? 'user' : m.role === 'ASSISTANT' ? 'assistant' : null;
-                const text = [Array.isArray(m.fragments) ? m.fragments.filter(f => ['REQUEST', 'RESPONSE'].includes(f.type))
-                    .map(f => typeof f.content === 'string' ? f.content : '').join('\n\n') : typeof m.content === 'string' ? m.content : '', historyFiles(m.files)]
-                    .filter(Boolean).join('\n\n');
+                const frags = Array.isArray(m.fragments) ? m.fragments.filter(f => ['REQUEST', 'RESPONSE'].includes(f.type))
+                    .map(f => typeof f.content === 'string' ? f.content : '').filter(Boolean).join('\n\n') : '';
+                const body = frags || (typeof m.content === 'string' ? m.content : '');
+                const text = [body, historyFiles(m.files)].filter(Boolean).join('\n\n');
                 return role && text.trim() ? { id: String(m.message_id), role, text } : null;
             }).filter(Boolean);
     }
@@ -1262,7 +1331,8 @@
             if (!Array.isArray(turn)) throw new Error(L.historyFail);
             const key = hash(JSON.stringify([turn[0], turn[1], turn[4], turn[2]]));
             const prompt = turn[2]?.[0]?.[0];
-            const answer = Array.isArray(turn[3]?.[0]) ? turn[3][0].map(part => flatten(part?.[1])).filter(Boolean).join('\n') : '';
+            const candidate = Array.isArray(turn[3]?.[0]) ? turn[3][0][0] : null;
+            const answer = candidate ? flatten(candidate[1]) : '';
             if (typeof prompt === 'string' && prompt.trim()) messages.push({ id: key + ':user', role: 'user', text: prompt });
             if (answer.trim()) messages.push({ id: key + ':assistant', role: 'assistant', text: answer });
         }
@@ -1272,13 +1342,17 @@
     let fullHistory = null;
     let readerId = null;
     let navHistoryId = null;
+    let domVersion = 0;
+    let dialogCache = null;
+    const bumpDom = () => { domVersion++; dialogCache = null; };
 
     function resetHistory() {
         fullHistory?.controller.abort();
         fullHistory = { path: location.pathname, controller: new AbortController(), messages: null,
-            pending: null, dirty: true, version: 0, error: null };
+            pending: null, pendingVersion: 0, dirty: true, version: 0, error: null };
         readerId = null;
         navHistoryId = null;
+        bumpDom();
     }
 
     function historyStatus() {
@@ -1298,12 +1372,19 @@
     function ensureHistory(refresh = false) {
         const id = SITE.historyId();
         if (!id) return Promise.resolve(null);
+        if (mo) onMutations(mo.takeRecords());
         if (!fullHistory || fullHistory.path !== location.pathname) resetHistory();
         const state = fullHistory;
-        if (state.pending) return state.pending;
+        if (state.pending) {
+            return state.pending.then(msgs => (
+                state === fullHistory && state.dirty && state.version > state.pendingVersion && !refresh
+                    ? ensureHistory(false) : msgs
+            ));
+        }
         if (state.messages && !state.dirty && !state.error && !refresh) return Promise.resolve(state.messages);
         const version = state.version;
         state.error = null;
+        state.pendingVersion = version;
         state.pending = SITE.history(id, state.controller.signal).then(messages => {
             if (state !== fullHistory || state.path !== location.pathname) throw new DOMException('Aborted', 'AbortError');
             if (!Array.isArray(messages) || messages.some(m => !m.id || !['user', 'assistant'].includes(m.role) || typeof m.text !== 'string')) {
@@ -1311,6 +1392,7 @@
             }
             state.messages = messages;
             state.dirty = version !== state.version;
+            bumpDom();
             return messages;
         }).catch(error => {
             if (state === fullHistory && error.name !== 'AbortError') state.error = L.historyFail;
@@ -1322,46 +1404,88 @@
         return state.pending;
     }
 
+    const partText = part => part.els
+        ? part.els.map(e => cleanText(e, Infinity)).filter(Boolean).join('\n\n')
+        : cleanText(part.el, Infinity);
+
+    const partMarkdown = (part, preserve) => part.els
+        ? part.els.map(e => toMarkdown(e, preserve)).filter(Boolean).join('\n\n')
+        : toMarkdown(part.el, preserve);
+
     function dialogMessages() {
-        const loaded = allUnits().flatMap(u => partsOf(u.node).map((part, i) => ({
-            id: SITE.idOf(u.node) || `dom:${unitId(u.node)}:${i}`, role: part.role, node: u.node, el: part.el,
-            text: cleanText(part.el, Infinity), starred: u.node.hasAttribute('data-cg-star'), e: u.e,
-        })));
-        if (!fullHistory?.messages || fullHistory.path !== location.pathname) return loaded;
-        const messages = fullHistory.messages.map(m => ({ ...m, node: null, el: null, starred: stars.has(m.id), e: null }));
-        let before = messages.length;
-        const unmatched = [];
-        const key = text => text.replace(/^`{3,}[^\n]*$/gm, '')
-            .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*_#>\[\]()\s]/g, '');
-        const ids = new Map(), texts = new Map(), prefixes = new Map();
-        const add = (map, value, index) => {
-            if (!map.has(value)) map.set(value, []);
-            map.get(value).push(index);
-        };
-        messages.forEach((m, i) => {
-            const text = key(m.text);
-            add(ids, m.role + ':' + m.id, i);
-            if (text) add(texts, m.role + ':' + text, i);
-            if (text.length >= 40) add(prefixes, m.role + ':' + text.slice(0, 80), i);
-        });
-        const find = (map, value) => {
-            const candidates = map.get(value);
-            while (candidates?.length && candidates.at(-1) >= before) candidates.pop();
-            return candidates?.at(-1) ?? -1;
-        };
-        for (const item of loaded.slice().reverse()) {
-            let index = find(ids, item.role + ':' + item.id);
-            if (index < 0) {
-                const text = key(item.text);
-                index = find(texts, item.role + ':' + text);
-                if (index < 0 && text.length >= 40) index = find(prefixes, item.role + ':' + text.slice(0, 80));
-            }
-            if (index >= 0) {
-                messages[index] = { ...messages[index], node: item.node, el: item.el, starred: item.starred, e: item.e };
-                before = index;
-            } else unmatched.unshift(item);
+        if (mo) onMutations(mo.takeRecords());
+        const hVer = fullHistory?.path === location.pathname ? fullHistory.version : -1;
+        const hLen = fullHistory?.path === location.pathname && fullHistory.messages ? fullHistory.messages.length : -1;
+        if (dialogCache && dialogCache.path === location.pathname && dialogCache.domVersion === domVersion &&
+            dialogCache.hVer === hVer && dialogCache.hLen === hLen && dialogCache.hMsgs === fullHistory?.messages) {
+            return dialogCache.items;
         }
-        return [...messages, ...unmatched];
+        const loaded = allUnits().flatMap(u => {
+            const parts = partsOf(u.node);
+            return parts.map((part, i) => ({
+                id: part.id || (parts.length === 1 ? SITE.idOf(u.node) : '') || `dom:${unitId(u.node)}:${i}`,
+                role: part.role, node: u.node, el: part.el, els: part.els || null,
+                text: partText(part), starred: u.node.hasAttribute('data-cg-star'), e: u.e,
+            }));
+        });
+        let result = loaded;
+        if (fullHistory?.messages && fullHistory.path === location.pathname) {
+            const occ = new Map();
+            const messages = fullHistory.messages.map(m => {
+                const base = 't:' + hash(m.role + '|' + m.text.replace(/\s+/g, ' ').trim());
+                const n = occ.get(base) || 0;
+                occ.set(base, n + 1);
+                const starHashKey = `${base}:${n}`;
+                return { ...m, node: null, el: null, els: null, starHashKey, starred: stars.has(m.id) || stars.has(starHashKey), e: null };
+            });
+            let before = messages.length;
+            const unmatched = [];
+            const key = text => text
+                .replace(/^`{3,}[^\n]*$/gm, '')
+                .replace(/^\s*(?:[-*+]|\d+[.)])\s+/gm, '')
+                .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+                .replace(/[$`*_#>\[\]()\s]/g, '');
+            const ids = new Map(), texts = new Map(), prefixes = new Map();
+            const add = (map, value, index) => {
+                if (!map.has(value)) map.set(value, []);
+                map.get(value).push(index);
+            };
+            messages.forEach((m, i) => {
+                const text = key(m.text);
+                add(ids, m.role + ':' + m.id, i);
+                if (text) add(texts, m.role + ':' + text, i);
+                if (text.length >= 40) add(prefixes, m.role + ':' + text.slice(0, 80), i);
+            });
+            const find = (map, value) => {
+                const candidates = map.get(value);
+                while (candidates?.length && candidates.at(-1) >= before) candidates.pop();
+                return candidates?.at(-1) ?? -1;
+            };
+            for (const item of loaded.slice().reverse()) {
+                let index = find(ids, item.role + ':' + item.id);
+                if (index < 0) {
+                    const text = key(item.text);
+                    index = find(texts, item.role + ':' + text);
+                    if (index < 0 && text.length >= 40) index = find(prefixes, item.role + ':' + text.slice(0, 80));
+                }
+                if (index < 0 && item.el) {
+                    const mdText = key(partMarkdown(item, item.role === 'user'));
+                    if (mdText) {
+                        index = find(texts, item.role + ':' + mdText);
+                        if (index < 0 && mdText.length >= 40) index = find(prefixes, item.role + ':' + mdText.slice(0, 80));
+                    }
+                }
+                if (index >= 0) {
+                    messages[index] = { ...messages[index], node: item.node, el: item.el, els: item.els, starred: item.starred, e: item.e };
+                    before = index;
+                } else if (before === messages.length) {
+                    unmatched.unshift(item);
+                }
+            }
+            result = [...messages, ...unmatched];
+        }
+        dialogCache = { path: location.pathname, domVersion, hVer, hLen, hMsgs: fullHistory?.messages || null, items: result };
+        return result;
     }
 
     const partsOf = n => SITE.parts(n).filter(p => !isSiteHidden(p.el));
@@ -1388,9 +1512,12 @@
         pruneDead();
         const composer = resolveComposer();
         const root = SITE.root();
-        return uniq(SITE.getMessages(composer).map(node => {
-            for (let p = node.parentElement; p && p !== root &&
-                !p.matches('body, html, main, form, aside, nav, [role="log"], #chat-history, infinite-scroller') &&
+        const rawMsgs = SITE.getMessages(composer);
+        const climb = rawMsgs.length >= 2;
+        return uniq(rawMsgs.map(node => {
+            if (!climb) return node;
+            for (let p = node.parentElement; p && p !== root && p !== scrollEl &&
+                !p.matches('body, html, main, form, aside, nav, [role="log"], #chat-history, infinite-scroller, [data-testid="conversation-turns"], .dad65929') &&
                 p.childElementCount === 1 && (!composer || !p.contains(composer)); p = node.parentElement) node = p;
             return node;
         }).filter(n => isCandidate(n, composer))).sort(byDocOrder);
@@ -1444,6 +1571,9 @@
     let visibleSet = new WeakSet();
     let ui = null;
     let styleEl = null;
+    let hardCount = 0;
+    let archiveNeeded = true;
+    let wasNearBottom = true;
 
     const isKept = n => n.hasAttribute('data-cg-pin') || n.hasAttribute('data-cg-star') || n.contains(document.activeElement);
     const nodeCount = n => n.getElementsByTagName('*').length + 1;
@@ -1489,9 +1619,20 @@
       mask-image: linear-gradient(#000 55%, transparent);
     }
  
-    [data-cg-think="c"] { display: none !important; }
- 
+    [data-cg-think="c"]:not([hidden]) { display: none !important; }
+    [data-cg-think="c"][hidden] {
+      display: block !important;
+      content-visibility: hidden !important;
+      height: 0 !important;
+      max-height: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: 0 !important;
+      overflow: hidden !important;
+    }
+
     [data-cg-flash] {
+      scroll-margin-top: ${NAV_OFFSET}px;
       outline: 2px solid ${SITE.accent} !important;
       outline-offset: 4px;
       border-radius: 10px;
@@ -1869,10 +2010,21 @@
     .cg-fab.toc .cg-toc { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease, transform .24s var(--cg-ease), visibility 0s; }
     .cg-fab.reader .cg-reader { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease, transform .24s var(--cg-ease), visibility 0s; }
     .cg-fab.below .cg-toc, .cg-fab.below .cg-reader, .cg-fab.below .cg-toast { bottom: auto; top: calc(100% + 8px); transform-origin: top right; }
+    .cg-fab.align-left .cg-toc, .cg-fab.align-left .cg-reader, .cg-fab.align-left .cg-toast { right: auto; left: 0; transform-origin: bottom left; }
+    .cg-fab.below.align-left .cg-toc, .cg-fab.below.align-left .cg-reader, .cg-fab.below.align-left .cg-toast { transform-origin: top left; }
     .cg-history-status { font-size: 11px; color: var(--cg-dim); white-space: normal; }
     .cg-history-status:empty { display: none; }
     .cg-reader-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .cg-reader-actions { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+    .cg-reader-act { padding: 4px 7px; flex: none; line-height: 1.2; }
+    .cg-reader-act.on { background: var(--cg-accent); color: #fff; border-color: transparent; }
     .cg-reader-body { margin: 0; padding: 8px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 13px/1.6 system-ui, sans-serif; user-select: text; }
+    .cg-reader-code { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: var(--cg-ctrl); border: 1px solid var(--cg-border); overflow-x: auto; white-space: pre; font: 400 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .cg-reader-code[data-lang]::before { content: attr(data-lang); display: block; margin-bottom: 4px; font: 600 10px/1 system-ui, sans-serif; color: var(--cg-dim); text-transform: uppercase; }
+    .cg-toc-bar { display: flex; align-items: center; gap: 6px; }
+    .cg-toc-bar .cg-toc-q { flex: 1; min-width: 0; }
+    .cg-toc-scope { flex: none; }
+    .cg-toc-scope button { padding: 5px 7px; font-size: 11px; }
     .cg-toc-q {
       all: unset;
       box-sizing: border-box;
@@ -1970,12 +2122,28 @@
         scheduleArchive(50);
     }
 
+    function collectHard(nodes) {
+        const out = [];
+        for (const n of nodes) {
+            if (!n || typeof n !== 'object') continue;
+            const e = hardEntry(n);
+            if (e) out.push(e);
+            else if (n.nodeType === 11 && entries.length) {
+                for (const entry of entries) {
+                    if (entry.anchor && n.contains(entry.node)) out.push(entry);
+                }
+            }
+        }
+        return out;
+    }
+
     function ensureGuard() {
         if (guardOn) return;
         guardOn = true;
         const P = Node.prototype;
 
         P.removeChild = function (child) {
+            if (!hardCount) return native.removeChild.call(this, child);
             const e = hardEntry(child);
             if (e && child.parentNode !== this && e.anchor.parentNode === this) {
                 native.removeChild.call(this, e.anchor);
@@ -1990,40 +2158,43 @@
         };
 
         P.insertBefore = function (node, ref) {
-            const en = hardEntry(node);
+            if (!hardCount) return native.insertBefore.call(this, node, ref);
+            const hardNodes = collectHard([node]);
             const er = hardEntry(ref);
             if (er && ref.parentNode !== this && er.anchor.parentNode === this) {
                 if (node === ref) return node;
                 ref = er.anchor;
             }
             const result = native.insertBefore.call(this, node, ref);
-            if (en) releaseHard(en);
+            for (const h of hardNodes) if (h.node.parentNode) releaseHard(h);
             return result;
         };
 
         P.appendChild = function (node) {
-            const en = hardEntry(node);
+            if (!hardCount) return native.appendChild.call(this, node);
+            const hardNodes = collectHard([node]);
             const result = native.appendChild.call(this, node);
-            if (en) releaseHard(en);
+            for (const h of hardNodes) if (h.node.parentNode) releaseHard(h);
             return result;
         };
 
         P.replaceChild = function (node, old) {
-            const en = hardEntry(node);
+            if (!hardCount) return native.replaceChild.call(this, node, old);
+            const hardNodes = collectHard([node]);
             const eo = hardEntry(old);
             if (eo && old.parentNode !== this && eo.anchor.parentNode === this) {
                 if (node === old) return old;
                 const anchor = eo.anchor;
                 native.replaceChild.call(this, node, anchor);
-                if (en) releaseHard(en);
+                for (const h of hardNodes) if (h.node.parentNode) releaseHard(h);
                 unmark(eo);
                 forget(eo);
                 scheduleArchive(50);
                 return old;
             }
             const result = native.replaceChild.call(this, node, old);
-            if (en) releaseHard(en);
-            if (eo && eo !== en) releaseHard(eo);
+            for (const h of hardNodes) if (h.node.parentNode) releaseHard(h);
+            if (eo && !hardNodes.includes(eo)) releaseHard(eo);
             return result;
         };
 
@@ -2031,17 +2202,41 @@
             const original = Element.prototype[method];
             const onAnchor = CharacterData.prototype[method];
             Element.prototype[method] = function (...nodes) {
+                if (!hardCount) return original.apply(this, nodes);
+                const hardNodes = collectHard(nodes);
                 const e = hardEntry(this);
-                if (!e || !e.anchor.parentNode) return original.apply(this, nodes);
+                if (!e || !e.anchor.parentNode) {
+                    const result = original.apply(this, nodes);
+                    for (const h of hardNodes) if (h.node.parentNode) releaseHard(h);
+                    return result;
+                }
                 if (this.parentNode) {
                     const result = original.apply(this, nodes);
                     releaseHard(e);
+                    for (const h of hardNodes) if (h !== e && h.node.parentNode) releaseHard(h);
                     return result;
                 }
                 if (nodes.length === 1 && nodes[0] === this && method !== 'remove') return;
                 const result = onAnchor.apply(e.anchor, nodes);
-                if (method === 'remove' || method === 'replaceWith') releaseHard(e);
+                if (method === 'remove' || method === 'replaceWith' || this.parentNode) releaseHard(e);
                 else scheduleArchive(50);
+                for (const h of hardNodes) if (h !== e && h.node.parentNode) releaseHard(h);
+                return result;
+            };
+        }
+
+        for (const method of ['append', 'prepend', 'replaceChildren']) {
+            const original = Element.prototype[method];
+            if (typeof original !== 'function') continue;
+            Element.prototype[method] = function (...nodes) {
+                if (!hardCount) return original.apply(this, nodes);
+                const hardNodes = collectHard(nodes);
+                const replaced = method === 'replaceChildren'
+                    ? entries.filter(e => e.anchor?.parentNode === this && !hardNodes.includes(e))
+                    : [];
+                const result = original.apply(this, nodes);
+                for (const h of hardNodes) if (h.node.parentNode) releaseHard(h);
+                for (const r of replaced) if (!r.anchor?.isConnected) releaseHard(r);
                 return result;
             };
         }
@@ -2071,6 +2266,7 @@
             const a = document.createComment(ANCHOR_TEXT);
             native.insertBefore.call(parent, a, node);
             e.anchor = a;
+            hardCount++;
             node.setAttribute('data-cg-arc', 'h');
             native.removeChild.call(parent, node);
         } else if (UNTIL_FOUND) {
@@ -2085,6 +2281,7 @@
         entries.push(e);
         byNode.set(node, e);
         barsDirty = true;
+        bumpDom();
     }
 
     function unmark(e) {
@@ -2102,8 +2299,12 @@
         const i = entries.indexOf(e);
         if (i >= 0) entries.splice(i, 1);
         byNode.delete(e.node);
-        e.anchor = null;
+        if (e.anchor) {
+            e.anchor = null;
+            hardCount = Math.max(0, hardCount - 1);
+        }
         barsDirty = true;
+        bumpDom();
     }
 
     function restoreEntry(e, pin) {
@@ -2126,21 +2327,30 @@
     }
 
     function pruneDead() {
+        let pruned = false;
         entries = entries.filter(e => {
             if (e.anchor && e.node.parentNode) {
                 if (e.anchor.parentNode) native.removeChild.call(e.anchor.parentNode, e.anchor);
                 unmark(e);
                 byNode.delete(e.node);
                 e.anchor = null;
+                hardCount = Math.max(0, hardCount - 1);
                 barsDirty = true;
+                pruned = true;
                 return false;
             }
             if (refOf(e).isConnected) return true;
             unmark(e);
             byNode.delete(e.node);
+            if (e.anchor) {
+                e.anchor = null;
+                hardCount = Math.max(0, hardCount - 1);
+            }
             barsDirty = true;
+            pruned = true;
             return false;
         });
+        if (pruned) bumpDom();
     }
 
     function allUnits(visible = getVisible()) {
@@ -2160,13 +2370,6 @@
         sc.scrollTop = sc.scrollHeight - fromEnd;
     }
 
-    function restoreNewest(e) {
-        const sc = getScrollEl();
-        const fromEnd = sc.scrollHeight - sc.scrollTop;
-        restoreEntry(e, false);
-        sc.scrollTop = sc.scrollHeight - fromEnd;
-    }
-
     function refill() {
         if (!enabled) return;
         pruneDead();
@@ -2174,21 +2377,27 @@
         entries.sort((a, b) => byDocOrder(refOf(a), refOf(b)));
         const available = entries.filter(e => !isSiteHidden(refOf(e)));
         const visible = getVisible();
+        const sc = getScrollEl(visible);
+        const fromEnd = sc.scrollHeight - sc.scrollTop;
+        let restored = 0;
         if (cfg.LIMIT_BY === 'count') {
             let n = visible.reduce((sum, node) => sum + unitSize(node), 0);
             while (available.length && n < cfg.KEEP_OPEN) {
                 const e = available.pop();
                 n += unitSize(e.node);
-                restoreNewest(e);
+                restoreEntry(e, false);
+                restored++;
             }
-            return;
+        } else {
+            let sum = visible.reduce((s, n) => s + (isKept(n) ? 0 : nodeCount(n)), 0);
+            while (available.length && sum + available[available.length - 1].nodes <= cfg.NODE_BUDGET) {
+                const e = available.pop();
+                sum += e.nodes;
+                restoreEntry(e, false);
+                restored++;
+            }
         }
-        let sum = visible.reduce((s, n) => s + (isKept(n) ? 0 : nodeCount(n)), 0);
-        while (available.length && sum + available[available.length - 1].nodes <= cfg.NODE_BUDGET) {
-            const e = available.pop();
-            sum += e.nodes;
-            restoreNewest(e);
-        }
+        if (restored) sc.scrollTop = sc.scrollHeight - fromEnd;
     }
 
     function clearBars() {
@@ -2248,10 +2457,12 @@
     }
 
     function restoreRun(run, count, barEl) {
+        const live = run.filter(e => byNode.get(e.node) === e);
+        if (!live.length) return;
         const sc = getScrollEl();
         const top0 = barEl.getBoundingClientRect().top;
-        const k = Math.min(count, run.length);
-        const target = run.slice(run.length - k);
+        const k = Math.min(count, live.length);
+        const target = live.slice(live.length - k);
 
         for (const e of target) restoreEntry(e, true);
 
@@ -2259,7 +2470,7 @@
         renderBars(visible);
         decorate(visible);
 
-        const keep = (k < run.length && bars.find(b => b.run[0] === run[0])?.el) || target[0]?.node;
+        const keep = (k < live.length && bars.find(b => b.run[0] === live[0])?.el) || target[0]?.node;
         if (keep?.isConnected) {
             const d = keep.getBoundingClientRect().top - top0;
             if (Math.abs(d) > 1) sc.scrollTop += d;
@@ -2267,6 +2478,8 @@
         updateStats(visible);
     }
 
+    const STAR_LRU_KEY = 'gostars:_lru';
+    const STAR_MAX_CHATS = 200;
     const starKey = () => STAR_PREFIX + lastPath;
     let idCache = new WeakMap();
     let pinnedIds = new WeakMap();
@@ -2278,11 +2491,46 @@
         } catch { return new Set(); }
     }
 
-    function saveStars() {
+    function touchStarLru(key, active) {
         try {
-            if (stars.size) localStorage.setItem(starKey(), JSON.stringify([...stars]));
-            else localStorage.removeItem(starKey());
+            const raw = JSON.parse(localStorage.getItem(STAR_LRU_KEY) || '[]');
+            const lru = Array.isArray(raw) ? raw.filter(k => typeof k === 'string' && k !== key) : [];
+            if (active) lru.push(key);
+            while (lru.length > STAR_MAX_CHATS) {
+                const oldest = lru.shift();
+                if (oldest && oldest !== key) localStorage.removeItem(oldest);
+            }
+            if (lru.length) localStorage.setItem(STAR_LRU_KEY, JSON.stringify(lru));
+            else localStorage.removeItem(STAR_LRU_KEY);
         } catch { }
+    }
+
+    function saveStars() {
+        const key = starKey();
+        if (!stars.size) {
+            try { localStorage.removeItem(key); } catch { }
+            touchStarLru(key, false);
+            return;
+        }
+        const payload = JSON.stringify([...stars]);
+        for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+                localStorage.setItem(key, payload);
+                touchStarLru(key, true);
+                return;
+            } catch {
+                try {
+                    const raw = JSON.parse(localStorage.getItem(STAR_LRU_KEY) || '[]');
+                    const lru = Array.isArray(raw) ? raw : [];
+                    const drop = Math.max(1, Math.ceil(lru.length / 4));
+                    for (let i = 0; i < drop && lru.length; i++) {
+                        const oldest = lru.shift();
+                        if (oldest && oldest !== key) localStorage.removeItem(oldest);
+                    }
+                    localStorage.setItem(STAR_LRU_KEY, JSON.stringify(lru));
+                } catch { break; }
+            }
+        }
     }
 
     let stars = loadStars();
@@ -2330,7 +2578,10 @@
             if (want) pinnedIds.set(n, id);
             else pinnedIds.delete(n);
         });
-        if (dirty) saveStars();
+        if (dirty) {
+            bumpDom();
+            saveStars();
+        }
     }
 
     function toggleStar(n) {
@@ -2348,6 +2599,7 @@
             pinnedIds.set(n, id);
             n.setAttribute('data-cg-star', '');
         }
+        bumpDom();
         saveStars();
         placeStar();
         scheduleArchive(50);
@@ -2387,14 +2639,16 @@
     const codeLines = new WeakMap();
     const dirtyCode = new WeakSet();
 
+    function clearCodeUi(root) {
+        qsa('.cg-code-control, .cg-code-btn', root).forEach(b => b.remove());
+        qsa('pre[data-cg-code]', root).forEach(p => p.removeAttribute('data-cg-code'));
+        qsa('[data-cg-code-host]', root).forEach(el => el.removeAttribute('data-cg-code-host'));
+    }
+
     function processCode(visible) {
         if (!enabled || !cfg.CODE_COLLAPSE) return;
         const cut = recentStart(visible);
-        for (const node of visible.slice(Math.max(0, cut))) {
-            qsa('.cg-code-control, .cg-code-btn', node).forEach(b => b.remove());
-            qsa('pre[data-cg-code]', node).forEach(pre => pre.removeAttribute('data-cg-code'));
-            qsa('[data-cg-code-host]', node).forEach(el => el.removeAttribute('data-cg-code-host'));
-        }
+        for (const node of visible.slice(Math.max(0, cut))) clearCodeUi(node);
         for (let i = 0; i < cut; i++) {
             for (const pre of Array.from(visible[i].getElementsByTagName('pre'))) {
                 const st = pre.getAttribute('data-cg-code');
@@ -2408,7 +2662,7 @@
                         const button = codeBtns.get(pre);
                         if (button?.parentElement?.classList.contains('cg-code-control')) button.parentElement.remove();
                         else button?.remove();
-                        if (!pre.parentElement.querySelector('.cg-code-control')) pre.parentElement.removeAttribute('data-cg-code-host');
+                        if (!pre.parentElement?.querySelector(':scope > .cg-code-control')) pre.parentElement?.removeAttribute('data-cg-code-host');
                         continue;
                     }
                     pre.setAttribute('data-cg-code', st === 'o' ? 'o' : 'c');
@@ -2452,17 +2706,49 @@
     }
 
     const thinkBtns = new WeakMap();
+    const thinkPrevHidden = new WeakMap();
+
+    function setThinkState(el, collapsed) {
+        el.setAttribute('data-cg-think', collapsed ? 'c' : 'o');
+        if (UNTIL_FOUND) {
+            if (collapsed) {
+                if (!thinkPrevHidden.has(el)) thinkPrevHidden.set(el, el.getAttribute('hidden'));
+                el.setAttribute('hidden', 'until-found');
+            } else if (thinkPrevHidden.has(el)) {
+                const prev = thinkPrevHidden.get(el);
+                thinkPrevHidden.delete(el);
+                if (prev == null) el.removeAttribute('hidden');
+                else el.setAttribute('hidden', prev);
+            } else if (el.getAttribute('hidden') === 'until-found') {
+                el.removeAttribute('hidden');
+            }
+        }
+        const b = thinkBtns.get(el);
+        if (b) b.textContent = collapsed ? L.thinkShow : L.thinkHide;
+    }
+
+    function clearThinkUi(root) {
+        qsa('.cg-think-btn', root).forEach(b => b.remove());
+        qsa('[data-cg-think]', root).forEach(el => {
+            if (thinkPrevHidden.has(el)) {
+                const prev = thinkPrevHidden.get(el);
+                thinkPrevHidden.delete(el);
+                if (prev == null) el.removeAttribute('hidden');
+                else el.setAttribute('hidden', prev);
+            } else if (el.getAttribute('hidden') === 'until-found') {
+                el.removeAttribute('hidden');
+            }
+            el.removeAttribute('data-cg-think');
+        });
+    }
 
     function processThink(visible) {
         if (!enabled || !cfg.THINK_COLLAPSE || !SITE.thinkSel) return;
         const cut = recentStart(visible);
-        for (const node of visible.slice(Math.max(0, cut))) {
-            qsa('.cg-think-btn', node).forEach(b => b.remove());
-            qsa('[data-cg-think]', node).forEach(el => el.removeAttribute('data-cg-think'));
-        }
+        for (const node of visible.slice(Math.max(0, cut))) clearThinkUi(node);
         for (let i = 0; i < cut; i++) {
             for (const el of topLevelOnly(qsa(SITE.thinkSel, visible[i]))) {
-                if (!el.hasAttribute('data-cg-think')) el.setAttribute('data-cg-think', 'c');
+                if (!el.hasAttribute('data-cg-think')) setThinkState(el, true);
                 ensureThinkBtn(el);
             }
         }
@@ -2477,8 +2763,7 @@
             b.addEventListener('click', ev => {
                 ev.preventDefault();
                 ev.stopPropagation();
-                el.setAttribute('data-cg-think', el.getAttribute('data-cg-think') === 'c' ? 'o' : 'c');
-                b.textContent = el.getAttribute('data-cg-think') === 'c' ? L.thinkShow : L.thinkHide;
+                setThinkState(el, el.getAttribute('data-cg-think') !== 'c');
             });
             thinkBtns.set(el, b);
         }
@@ -2486,17 +2771,18 @@
         native.insertBefore.call(el.parentNode, b, el);
     }
 
-    const wideChecked = new WeakSet();
+    let wideState = new WeakMap();
 
     function checkWide(el) {
-        if (wideChecked.has(el)) return;
-        if (isOwnUi(el)) return;
+        if (el.hasAttribute('data-cg-wide') || isOwnUi(el)) return;
+        const sig = (el.getAttribute('class') || '') + '|' + (el.getAttribute('style') || '');
+        if (wideState.get(el) === sig) return;
+        wideState.set(el, sig);
         let mw = '';
         try { mw = getComputedStyle(el).maxWidth; } catch { }
         const v = parseFloat(mw);
         if (mw.endsWith('px') && v >= 400 && v < 1400) {
             el.setAttribute('data-cg-wide', '');
-            wideChecked.add(el);
         }
     }
 
@@ -2571,7 +2857,10 @@
         pruneDead();
 
         const total = visible.length + entries.length;
-        if (paused && total > pausedTotal) { paused = false; syncUI(); }
+        if (paused) {
+            if (total > pausedTotal) { paused = false; syncUI(); }
+            else if (total < pausedTotal) pausedTotal = total;
+        }
 
         applyStars(visible);
 
@@ -2593,11 +2882,13 @@
         renderBars(visible);
         decorate(visible);
         if (fromEnd != null) sc.scrollTop = sc.scrollHeight - fromEnd;
+        archiveNeeded = false;
         updateStats(visible);
     }
 
     function scheduleArchive(delay = 400) {
         if (!enabled || document.hidden) return;
+        archiveNeeded = true;
         const now = performance.now();
         if (schedT) clearTimeout(schedT);
         else schedFirst = now;
@@ -2615,46 +2906,64 @@
     }
 
     function onMutations(list) {
-        let changed = false;
+        if (!list.length) return;
+        let domChanged = false;
+        let historyChanged = false;
+        const composer = resolveComposer();
         for (const m of list) {
             const target = m.target.nodeType === 1 ? m.target : m.target.parentElement;
             if (target?.closest('.cg-bar, .cg-code-control, .cg-code-btn, .cg-think-btn')) continue;
             if (m.type === 'attributes') {
-                if (m.attributeName === 'hidden' && target.getAttribute('data-cg-arc') === 'f' && target.getAttribute('hidden') === 'until-found') continue;
+                const attr = m.attributeName;
+                if (attr === 'hidden' && target.getAttribute('hidden') === 'until-found' &&
+                    (target.getAttribute('data-cg-arc') === 'f' || target.getAttribute('data-cg-think') === 'c')) continue;
                 barsDirty = true;
             } else if (m.type !== 'characterData' && [...m.addedNodes, ...m.removedNodes].every(isOwnNode)) continue;
             const unit = unitFrom(target);
             if (unit) idCache.delete(unit);
             const pre = target?.closest('pre');
             if (pre) dirtyCode.add(pre);
-            changed = true;
+            domChanged = true;
+            const inComposer = composer && target && (target === composer || composer.contains(target));
+            const inChrome = target?.closest('button, svg, [role="tooltip"], [role="menu"]');
+            if (!inComposer && !inChrome) {
+                if (m.type !== 'attributes' || unit || target?.querySelector?.('[data-message-author-role], .ds-message, [data-testid="user-message"], user-query, model-response')) {
+                    historyChanged = true;
+                }
+            }
         }
-        if (changed) {
-            if (fullHistory) { fullHistory.dirty = true; fullHistory.version++; }
+        if (domChanged) {
+            bumpDom();
+            if (historyChanged && fullHistory) { fullHistory.dirty = true; fullHistory.version++; }
             scheduleArchive();
         }
     }
 
     function connectMO() {
         const root = SITE.root();
-        if (mo && moRoot === root && root?.isConnected) return;
+        if (mo && moRoot === root && root?.isConnected) return false;
         mo?.disconnect();
         moRoot = root;
-        if (!root) return;
+        if (!root) return false;
         mo = new MutationObserver(onMutations);
         mo.observe(root, { childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'aria-hidden'], subtree: true });
+        return true;
     }
+
+    const flashTimers = new WeakMap();
 
     function flash(n) {
         n.setAttribute('data-cg-flash', '');
-        setTimeout(() => {
+        clearTimeout(flashTimers.get(n));
+        flashTimers.set(n, setTimeout(() => {
             n.removeAttribute('data-cg-flash');
-            n.style.removeProperty('scroll-margin-top');
-        }, 1400);
+            flashTimers.delete(n);
+        }, 1400));
     }
 
     let navNode = null;
     let navScroll = 0;
+    let navSeq = 0;
 
     function goTo(node) {
         const e = byNode.get(node);
@@ -2666,11 +2975,41 @@
             updateStats(v);
         }
         if (!node.isConnected) return;
-        node.style.scrollMarginTop = NAV_OFFSET + 'px';
+        flash(node);
         node.scrollIntoView?.({ block: 'start', behavior: 'auto' });
         navNode = node;
         navScroll = getScrollEl().scrollTop;
-        flash(node);
+    }
+
+    function renderReaderBody(container, text) {
+        container.textContent = '';
+        const re = /^(`{3,})([^\n]*)\n(?:([\s\S]*?)\n)?\1[ \t]*(?=\n|$)/gm;
+        let last = 0;
+        let match;
+        while ((match = re.exec(text))) {
+            if (match.index > last) container.append(document.createTextNode(text.slice(last, match.index)));
+            const lang = match[2].trim();
+            container.append(h('pre', { class: 'cg-reader-code', ...(lang ? { 'data-lang': lang } : {}) }, h('code', { text: match[3] || '' })));
+            last = re.lastIndex;
+        }
+        if (last === 0) container.textContent = text;
+        else if (last < text.length) container.append(document.createTextNode(text.slice(last)));
+    }
+
+    function toggleDialogStar(message) {
+        if (!message) return;
+        if (message.node?.isConnected) {
+            toggleStar(message.node);
+            return;
+        }
+        const keys = [message.id, message.starHashKey].filter(Boolean);
+        if (keys.some(k => stars.has(k))) {
+            for (const k of keys) stars.delete(k);
+        } else {
+            stars.add(message.id);
+        }
+        bumpDom();
+        saveStars();
     }
 
     function closeReader() {
@@ -2690,7 +3029,11 @@
         const items = dialogMessages();
         const index = items.findIndex(m => m.id === message.id);
         ui.readerTitle.textContent = `${index + 1} / ${items.length} · ${message.role === 'user' ? L.you : SITE.botName}`;
-        ui.readerBody.textContent = message.text;
+        renderReaderBody(ui.readerBody, message.text);
+        const starred = !!message.starred;
+        ui.readerPin.classList.toggle('on', starred);
+        ui.readerPin.setAttribute('aria-pressed', String(starred));
+        ui.readerPin.title = starred ? L.starOn : L.starOff;
         ui.readerBody.scrollTop = 0;
         ui.readerPrev.disabled = index <= 0;
         ui.readerNext.disabled = index < 0 || index >= items.length - 1;
@@ -2702,11 +3045,12 @@
     }
 
     async function navigate(dir) {
+        const seq = ++navSeq;
         const path = location.pathname;
         if (SITE.historyId()) {
             try { await ensureHistory(); }
-            catch (error) { if (error.name === 'AbortError' || path !== location.pathname) return; toast(L.historyFail); }
-            if (path !== location.pathname) return;
+            catch (error) { if (error.name === 'AbortError' || seq !== navSeq || path !== location.pathname) return; toast(L.historyFail); }
+            if (seq !== navSeq || path !== location.pathname) return;
         }
         const visible = getVisible();
         renderBars(visible);
@@ -2714,7 +3058,7 @@
         if (!items.length) return;
 
         const sc = getScrollEl(visible);
-        const current = sc.scrollTop === navScroll ? items.findIndex(u => u.id === navHistoryId || (u.node && u.node === navNode)) : -1;
+        const current = Math.abs(sc.scrollTop - navScroll) <= 2 ? items.findIndex(u => u.id === navHistoryId || (u.node && u.node === navNode)) : -1;
         if (current >= 0) {
             const next = items[current + dir];
             if (next) goToDialog(next);
@@ -2744,7 +3088,6 @@
 
     function onRouteMaybeChanged() {
         if (location.pathname === lastPath) return;
-        applyStars(getVisible());
         resetHistory();
         closeReader();
         updateHistoryUI();
@@ -2752,6 +3095,7 @@
 
         restoreAll(false);
         entries = [];
+        hardCount = 0;
         clearBars();
         paused = false;
         qsa('[data-cg-pin]').forEach(n => n.removeAttribute('data-cg-pin'));
@@ -2759,6 +3103,8 @@
         gptContainer = null;
         scrollEl = null;
         navNode = null;
+        wideState = new WeakMap();
+        archiveNeeded = true;
         unlightenComposer();
         stars = loadStars();
         idCache = new WeakMap();
@@ -2952,7 +3298,7 @@
         }
 
         function table(el) {
-            const rows = Array.from(el.querySelectorAll('tr')).map(tr =>
+            const rows = Array.from(el.querySelectorAll('tr')).filter(tr => tr.closest('table') === el).map(tr =>
                 Array.from(tr.children)
                     .filter(c => /^T[HD]$/.test(c.tagName))
                     .map(c => tidy(kids(c)).replace(/\n+/g, ' ').replace(/\|/g, '\\|').trim()));
@@ -2999,7 +3345,8 @@
                     const href = el.href || el.getAttribute('href') || '';
                     if (!href || href.startsWith('javascript:')) return t;
                     if (!t || t === href) return `<${href}>`;
-                    return `[${t}](${href})`;
+                    const safeHref = href.replace(/\(/g, '%28').replace(/\)/g, '%29');
+                    return `[${t}](${safeHref})`;
                 }
                 case 'IMG': {
                     const alt = el.getAttribute('alt') || '';
@@ -3023,7 +3370,7 @@
         return tidy(walk(root))
             .trim()
             .replace(/\u0001/g, ' ')
-            .replace(/\u0002(\d+)\u0002/g, (_, i) => codes[+i]);
+            .replace(/\u0002(\d+)\u0002/g, (m, i) => codes[+i] ?? m);
     }
 
     function buildMarkdown() {
@@ -3034,7 +3381,7 @@
             '',
         ];
         for (const message of dialogMessages()) {
-            const body = message.el ? toMarkdown(message.el, message.role === 'user') : message.text;
+            const body = message.el ? partMarkdown(message, message.role === 'user') : message.text;
             if (!body) continue;
             const star = message.starred ? ' 📌' : '';
             const who = message.role === 'user' ? `👤 ${L.you}` : `🤖 ${SITE.botName}`;
@@ -3079,6 +3426,7 @@
     }
 
     let tocOpen = false;
+    let tocScope = 'questions';
     let tocItems = [];
     let tocShown = [];
     let tocSel = -1;
@@ -3087,23 +3435,37 @@
         if (!ui) return;
         const r = ui.root.getBoundingClientRect();
         ui.root.classList.toggle('below', r.top < Math.min(360, innerHeight * 0.45));
+        ui.root.classList.toggle('align-left', r.right < Math.min(392, innerWidth - 12));
+    }
+
+    function tocSnippet(full, q, limit = 140) {
+        if (!full) return '…';
+        if (!q) return full.slice(0, limit);
+        const idx = full.toLowerCase().indexOf(q);
+        if (idx < 0 || idx + q.length <= limit - 10) return full.slice(0, limit);
+        const start = Math.max(0, idx - 32);
+        return (start > 0 ? '…' : '') + full.slice(start, start + limit);
     }
 
     function buildToc() {
         tocItems = [];
         let q = 0;
+        const all = tocScope === 'all';
         for (const message of dialogMessages()) {
             const user = message.role === 'user';
             const starred = message.starred;
-            if (!user && !starred) continue;
             if (user) q++;
-            const text = message.text.replace(/\s+/g, ' ').trim().slice(0, 140) || '…';
-            tocItems.push({ message, n: user ? q : 0, text, lower: text.toLowerCase(), hidden: !!message.e, remote: !message.node, starred });
+            if (!all && !user && !starred) continue;
+            const full = message.text.replace(/\s+/g, ' ').trim();
+            const preview = full.slice(0, 140) || '…';
+            tocItems.push({ message, n: user ? q : 0, full, preview, lower: full.toLowerCase(), hidden: !!message.e, remote: !message.node, starred });
         }
     }
 
     function renderToc() {
         const q = ui.tocQ.value.trim().toLowerCase();
+        ui.tocQ.placeholder = tocScope === 'all' ? L.tocSearchAll : L.tocSearch;
+        ui.root.querySelectorAll('[data-act="toc-scope"]').forEach(b => b.classList.toggle('on', b.dataset.scope === tocScope));
         const list = ui.tocList;
         list.textContent = '';
         tocShown = tocItems.filter(it => !q || it.lower.includes(q));
@@ -3114,9 +3476,10 @@
         }
         const frag = document.createDocumentFragment();
         tocShown.forEach((it, i) => {
+            const label = q ? tocSnippet(it.full, q) : it.preview;
             const row = h('div', { class: 'cg-toc-item' + (it.hidden ? ' hid' : ''), 'data-i': String(i) },
                 h('span', { class: 'cg-toc-n', text: it.n ? String(it.n) : '🤖' }),
-                h('span', { class: 'cg-toc-t', text: (it.starred ? '📌 ' : '') + it.text, title: it.text }));
+                h('span', { class: 'cg-toc-t', text: (it.starred ? '📌 ' : '') + label, title: label }));
             if (it.hidden || it.remote) row.append(h('span', { class: 'cg-toc-tag', text: it.remote ? L.historyRemote : L.tocHidden }));
             frag.append(row);
         });
@@ -3274,14 +3637,21 @@
         const root = document.createElement('div');
         root.className = 'cg-fab';
         root.append(
-            h('div', { class: 'cg-toc cg-glass', role: 'dialog' },
+            h('div', { class: 'cg-toc cg-glass', role: 'dialog', 'aria-label': L.toc },
                 h('div', { class: 'cg-history-status', 'data-ref': 'tocStatus', 'aria-live': 'polite' }),
-                h('input', { type: 'text', class: 'cg-toc-q', placeholder: L.tocSearch, spellcheck: 'false', autocomplete: 'off' }),
+                h('div', { class: 'cg-toc-bar' },
+                    h('input', { type: 'text', class: 'cg-toc-q', placeholder: L.tocSearch, spellcheck: 'false', autocomplete: 'off' }),
+                    h('div', { class: 'cg-seg cg-toc-scope' },
+                        h('button', { type: 'button', 'data-act': 'toc-scope', 'data-scope': 'questions' }, L.tocQuestions),
+                        h('button', { type: 'button', 'data-act': 'toc-scope', 'data-scope': 'all' }, L.tocAll))),
                 h('div', { class: 'cg-toc-list' })),
             h('div', { class: 'cg-reader cg-glass', role: 'dialog', 'aria-label': L.historyMessage },
                 h('div', { class: 'cg-reader-head' },
                     h('span', { 'data-ref': 'readerTitle' }),
-                    h('button', { type: 'button', class: 'cg-btn', 'data-act': 'reader-close', 'aria-label': L.historyClose, style: 'flex:none' }, '×')),
+                    h('div', { class: 'cg-reader-actions' },
+                        h('button', { type: 'button', class: 'cg-btn cg-reader-act', 'data-act': 'reader-pin', 'data-ref': 'readerPin', 'aria-pressed': 'false' }, '📌'),
+                        h('button', { type: 'button', class: 'cg-btn cg-reader-act', 'data-act': 'reader-copy', 'data-ref': 'readerCopy', title: L.readerCopy, 'aria-label': L.readerCopy }, '📋'),
+                        h('button', { type: 'button', class: 'cg-btn cg-reader-act', 'data-act': 'reader-close', 'aria-label': L.historyClose }, '×'))),
                 h('div', { class: 'cg-reader-body', tabindex: '0', 'data-ref': 'readerBody' }),
                 h('div', { class: 'cg-row' },
                     h('button', { type: 'button', class: 'cg-btn', 'data-act': 'reader-prev', 'data-ref': 'readerPrev' }, L.historyPrev),
@@ -3320,6 +3690,12 @@
                                     h('button', { type: 'button', 'data-act': 'dec', 'aria-label': '-' }, '−'),
                                     h('span', { class: 'cg-val', 'data-ref': 'limitVal' }),
                                     h('button', { type: 'button', 'data-act': 'inc', 'aria-label': '+' }, '+'))),
+                            h('div', { class: 'cg-row', title: L.showStepTip },
+                                h('span', { class: 'cg-dim' }, L.showStep),
+                                h('div', { class: 'cg-stepper' },
+                                    h('button', { type: 'button', 'data-act': 'step-dec', 'aria-label': '-' }, '−'),
+                                    h('span', { class: 'cg-val', 'data-ref': 'showStepVal' }),
+                                    h('button', { type: 'button', 'data-act': 'step-inc', 'aria-label': '+' }, '+'))),
                             h('div', { class: 'cg-row' },
                                 h('span', { class: 'cg-dim' }, L.mode),
                                 h('div', { class: 'cg-seg' },
@@ -3346,7 +3722,14 @@
                             h('div', { class: 'cg-row' },
                                 h('button', { type: 'button', class: 'cg-btn', 'data-act': 'showall' }, L.showAll),
                                 h('button', { type: 'button', class: 'cg-btn', 'data-act': 'rehide' }, L.rehide))),
-                        h('div', { class: 'cg-pane', 'data-pane': 'view' }, ...opts),
+                        h('div', { class: 'cg-pane', 'data-pane': 'view' },
+                            ...opts,
+                            h('div', { class: 'cg-row', title: L.codeLinesTip },
+                                h('span', { class: 'cg-dim' }, L.codeLinesLabel),
+                                h('div', { class: 'cg-stepper' },
+                                    h('button', { type: 'button', 'data-act': 'code-dec', 'aria-label': '-' }, '−'),
+                                    h('span', { class: 'cg-val', 'data-ref': 'codeLinesVal' }),
+                                    h('button', { type: 'button', 'data-act': 'code-inc', 'aria-label': '+' }, '+')))),
                         h('div', { class: 'cg-pane', 'data-pane': 'tools' },
                             h('div', { class: 'cg-history-status', 'data-ref': 'historyStatus', 'aria-live': 'polite' }),
                             h('button', { type: 'button', class: 'cg-btn', 'data-act': 'history-retry', 'data-ref': 'historyRetry', hidden: '' }, L.historyRetry),
@@ -3379,6 +3762,8 @@
             tocList: root.querySelector('.cg-toc-list'),
             limitLabel: ref('limitLabel'),
             limitVal: ref('limitVal'),
+            showStepVal: ref('showStepVal'),
+            codeLinesVal: ref('codeLinesVal'),
             hidden: ref('hidden'),
             domHidden: ref('domHidden'),
             domTotal: ref('domTotal'),
@@ -3388,6 +3773,8 @@
             historyRetry: ref('historyRetry'),
             tocStatus: ref('tocStatus'),
             readerTitle: ref('readerTitle'),
+            readerPin: ref('readerPin'),
+            readerCopy: ref('readerCopy'),
             readerBody: ref('readerBody'),
             readerPrev: ref('readerPrev'),
             readerNext: ref('readerNext'),
@@ -3433,6 +3820,22 @@
             case 'limit': setLimitBy(b.dataset.limit); break;
             case 'dec': stepLimit(-1, ev.shiftKey); break;
             case 'inc': stepLimit(1, ev.shiftKey); break;
+            case 'step-dec':
+            case 'step-inc': {
+                const d = (act === 'step-inc' ? 1 : -1) * (ev.shiftKey ? 5 : 1);
+                cfg.SHOW_STEP = clamp(cfg.SHOW_STEP + d, 1, 100);
+                saveCfg(); syncUI(); barsDirty = true; renderBars();
+                break;
+            }
+            case 'code-dec':
+            case 'code-inc': {
+                const d = (act === 'code-inc' ? 1 : -1) * (ev.shiftKey ? 25 : 5);
+                cfg.CODE_LINES = clamp(cfg.CODE_LINES + d, 5, 500);
+                saveCfg(); syncUI();
+                for (const root of [document, ...entries.filter(e => e.anchor).map(e => e.node)]) clearCodeUi(root);
+                if (enabled) scheduleArchive(0);
+                break;
+            }
             case 'mode': setMode(b.dataset.mode); break;
             case 'showall': paused = false; restoreAll(true); syncUI(); updateStats(); break;
             case 'rehide': rehide(); break;
@@ -3441,9 +3844,31 @@
             case 'next': navigate(1); break;
             case 'star': toggleStar(hoverUnit); break;
             case 'toc': toggleToc(); break;
+            case 'toc-scope':
+                tocScope = b.dataset.scope === 'all' ? 'all' : 'questions';
+                buildToc();
+                renderToc();
+                ui.tocQ.focus({ preventScroll: true });
+                break;
             case 'mdsave':
             case 'mdcopy': {
                 const path = location.pathname;
+                const ready = !SITE.historyId() || (fullHistory?.path === path && fullHistory.messages && !fullHistory.dirty && !fullHistory.error && !fullHistory.pending);
+                if (act === 'mdcopy' && !ready && typeof ClipboardItem === 'function' && typeof navigator.clipboard?.write === 'function') {
+                    let historyFailed = false;
+                    const blobPromise = ensureHistory().then(() => {
+                        if (path !== location.pathname) throw new DOMException('Aborted', 'AbortError');
+                        return new Blob([buildMarkdown()], { type: 'text/plain' });
+                    }, err => { historyFailed = true; throw err; });
+                    try {
+                        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blobPromise })]);
+                        if (path === location.pathname) toast(L.copied);
+                        break;
+                    } catch (error) {
+                        if (error?.name === 'AbortError' || path !== location.pathname) break;
+                        if (historyFailed) { toast(L.historyFail); break; }
+                    }
+                }
                 try {
                     await ensureHistory();
                     if (path !== location.pathname) return;
@@ -3459,10 +3884,28 @@
                 break;
             }
             case 'reader-close': closeReader(); ui.icon.focus({ preventScroll: true }); break;
+            case 'reader-copy': {
+                const item = dialogMessages().find(m => m.id === readerId);
+                if (item) copyText(item.text).then(ok => toast(ok ? L.copied : L.copyFail));
+                break;
+            }
+            case 'reader-pin': {
+                const item = dialogMessages().find(m => m.id === readerId);
+                if (!item) break;
+                toggleDialogStar(item);
+                const updated = dialogMessages().find(m => m.id === readerId);
+                const starred = !!updated?.starred;
+                ui.readerPin.classList.toggle('on', starred);
+                ui.readerPin.setAttribute('aria-pressed', String(starred));
+                ui.readerPin.title = starred ? L.starOn : L.starOff;
+                if (tocOpen) { buildToc(); renderToc(); }
+                break;
+            }
             case 'reader-prev':
             case 'reader-next': {
                 const items = dialogMessages();
                 const index = items.findIndex(m => m.id === readerId);
+                if (index < 0) break;
                 const item = items[index + (act === 'reader-prev' ? -1 : 1)];
                 if (item) goToDialog(item);
                 break;
@@ -3486,10 +3929,10 @@
         const r = ui.pill;
         const w = r.offsetWidth || 44;
         const hgt = r.offsetHeight || 44;
-        cfg.FAB_RIGHT = clamp(cfg.FAB_RIGHT, 4, Math.max(4, innerWidth - w - 4));
-        cfg.FAB_BOTTOM = clamp(cfg.FAB_BOTTOM, 4, Math.max(4, innerHeight - hgt - 4));
-        ui.root.style.right = cfg.FAB_RIGHT + 'px';
-        ui.root.style.bottom = cfg.FAB_BOTTOM + 'px';
+        const right = clamp(cfg.FAB_RIGHT, 4, Math.max(4, innerWidth - w - 4));
+        const bottom = clamp(cfg.FAB_BOTTOM, 4, Math.max(4, innerHeight - hgt - 4));
+        ui.root.style.right = right + 'px';
+        ui.root.style.bottom = bottom + 'px';
         placePopovers();
     }
 
@@ -3501,7 +3944,8 @@
             active = true;
             moved = false;
             sx = ev.clientX; sy = ev.clientY;
-            sr = cfg.FAB_RIGHT; sb = cfg.FAB_BOTTOM;
+            sr = parseFloat(ui.root.style.right) || cfg.FAB_RIGHT;
+            sb = parseFloat(ui.root.style.bottom) || cfg.FAB_BOTTOM;
             try { handle.setPointerCapture(ev.pointerId); } catch { }
         });
 
@@ -3511,8 +3955,10 @@
             const dy = ev.clientY - sy;
             if (!moved && Math.hypot(dx, dy) < 5) return;
             moved = true;
-            cfg.FAB_RIGHT = sr - dx;
-            cfg.FAB_BOTTOM = sb - dy;
+            const w = ui.pill.offsetWidth || 44;
+            const hgt = ui.pill.offsetHeight || 44;
+            cfg.FAB_RIGHT = clamp(sr - dx, 4, Math.max(4, innerWidth - w - 4));
+            cfg.FAB_BOTTOM = clamp(sb - dy, 4, Math.max(4, innerHeight - hgt - 4));
             placeFab();
         });
 
@@ -3542,6 +3988,10 @@
         const byNodes = cfg.LIMIT_BY === 'nodes';
         ui.limitLabel.textContent = byNodes ? L.budget : L.keepOpen;
         ui.limitVal.textContent = byNodes ? `${Math.round(cfg.NODE_BUDGET / 1000)}k` : String(cfg.KEEP_OPEN);
+        ui.showStepVal.textContent = String(cfg.SHOW_STEP);
+        ui.codeLinesVal.textContent = String(cfg.CODE_LINES);
+        const codeOpt = r.querySelector('[data-opt="CODE_COLLAPSE"]');
+        if (codeOpt) codeOpt.title = L.codeTip(cfg.CODE_LINES);
     }
 
     function updateStats(visible) {
@@ -3569,15 +4019,8 @@
         de.classList.toggle('cg-wide', enabled && cfg.WIDE);
         if (!enabled || !cfg.LAZY_RENDER) qsa('[data-cg-lazy]').forEach(n => n.removeAttribute('data-cg-lazy'));
         for (const root of [document, ...entries.filter(e => e.anchor).map(e => e.node)]) {
-            if (!enabled || !cfg.CODE_COLLAPSE) {
-                qsa('.cg-code-control, .cg-code-btn', root).forEach(b => b.remove());
-                qsa('pre[data-cg-code]', root).forEach(p => p.removeAttribute('data-cg-code'));
-                qsa('[data-cg-code-host]', root).forEach(el => el.removeAttribute('data-cg-code-host'));
-            }
-            if (!enabled || !cfg.THINK_COLLAPSE) {
-                qsa('.cg-think-btn', root).forEach(b => b.remove());
-                qsa('[data-cg-think]', root).forEach(p => p.removeAttribute('data-cg-think'));
-            }
+            if (!enabled || !cfg.CODE_COLLAPSE) clearCodeUi(root);
+            if (!enabled || !cfg.THINK_COLLAPSE) clearThinkUi(root);
         }
         if (enabled && cfg.LIGHT_COMPOSER) lightenComposer();
         else unlightenComposer();
@@ -3643,9 +4086,8 @@
     function applyCfg(obj, msg, persist = true) {
         restoreAll(false);
         qsa('[data-cg-pin]').forEach(n => n.removeAttribute('data-cg-pin'));
-        qsa('.cg-code-control, .cg-code-btn').forEach(b => b.remove());
-        qsa('pre[data-cg-code]').forEach(p => p.removeAttribute('data-cg-code'));
-        qsa('[data-cg-code-host]').forEach(el => el.removeAttribute('data-cg-code-host'));
+        clearCodeUi(document);
+        clearThinkUi(document);
         Object.assign(cfg, sanitizeCfg(obj));
         enabled = cfg.ENABLED;
         paused = false;
@@ -3684,12 +4126,14 @@
             toggleToc();
             return;
         }
-        if (enabled && plainAlt && !ev.shiftKey && (ev.code === 'ArrowUp' || ev.code === 'ArrowDown') && !isEditable(ev.composedPath()[0])) {
+        if (plainAlt && !ev.shiftKey && (ev.code === 'ArrowUp' || ev.code === 'ArrowDown') && !isEditable(ev.composedPath()[0])) {
             ev.preventDefault();
             navigate(ev.code === 'ArrowUp' ? -1 : 1);
             return;
         }
         if (ev.key === 'Escape' && tocOpen) {
+            ev.preventDefault();
+            ev.stopPropagation();
             closeToc();
             return;
         }
@@ -3704,7 +4148,12 @@
     }
 
     function onBeforeMatch(ev) {
-        const e = byNode.get(ev.target);
+        const target = ev.target;
+        if (target?.getAttribute?.('data-cg-think') === 'c') {
+            setThinkState(target, false);
+            return;
+        }
+        const e = byNode.get(target);
         if (!e) return;
         unmark(e);
         e.node.setAttribute('data-cg-pin', '1');
@@ -3718,12 +4167,15 @@
         ensureStyle();
         if (ui && !ui.host.isConnected) document.documentElement.appendChild(ui.host);
         if (enabled) {
-            connectMO();
+            if (connectMO()) archiveNeeded = true;
             if (cfg.LIGHT_COMPOSER) lightenComposer();
-            if (!schedT) scheduleArchive(0);
+            if (archiveNeeded && !schedT) {
+                archiveNeeded = false;
+                scheduleArchive(0);
+            }
         }
         applyTheme();
-        if (cfg.PANEL_OPEN) updateStats();
+        if (cfg.PANEL_OPEN && !schedT && !archiveNeeded) updateStats();
     }
 
     function init() {
@@ -3737,16 +4189,38 @@
         document.addEventListener('mousemove', onMouseMove, { passive: true });
         document.addEventListener('scroll', () => {
             if (hoverUnit && !hoverRaf) hoverRaf = requestAnimationFrame(() => { hoverRaf = 0; placeStar(); });
+            if (enabled && !paused && !schedT && scrollEl?.isConnected) {
+                const near = distFromBottom(scrollEl) < NEAR_BOTTOM_PX;
+                if (near && !wasNearBottom) scheduleArchive(250);
+                wasNearBottom = near;
+            }
         }, { capture: true, passive: true });
         document.addEventListener('pointerdown', ev => {
             if (!ev.composedPath().includes(ui.host)) { closeToc(); closeReader(); }
         }, true);
-        window.addEventListener('resize', placeFab);
+        window.addEventListener('resize', () => { wideState = new WeakMap(); placeFab(); });
         window.addEventListener('storage', ev => {
-            if (ev.storageArea !== localStorage || (ev.key !== CFG_KEY && ev.key !== null)) return;
+            if (ev.storageArea !== localStorage) return;
+            if (ev.key === starKey() || ev.key === null) {
+                stars = loadStars();
+                bumpDom();
+                applyStars(getVisible());
+                placeStar();
+            }
+            if (ev.key !== CFG_KEY && ev.key !== null) return;
             const next = { ...loadCfg(), PANEL_OPEN: cfg.PANEL_OPEN, TAB: cfg.TAB,
                 FAB_RIGHT: cfg.FAB_RIGHT, FAB_BOTTOM: cfg.FAB_BOTTOM };
-            if (Object.keys(next).some(key => next[key] !== cfg[key])) applyCfg(next, null, false);
+            const changed = Object.keys(next).filter(key => next[key] !== cfg[key]);
+            if (!changed.length) return;
+            const structural = ['ENABLED', 'MODE', 'LIMIT_BY', 'KEEP_OPEN', 'NODE_BUDGET', 'CODE_LINES'];
+            if (changed.some(k => structural.includes(k))) {
+                applyCfg(next, null, false);
+            } else {
+                Object.assign(cfg, sanitizeCfg(next));
+                applyOptions();
+                placeFab();
+                if (enabled) scheduleArchive(0);
+            }
         });
         window.addEventListener('pagehide', () => applyStars(getVisible()));
         document.addEventListener('visibilitychange', () => {

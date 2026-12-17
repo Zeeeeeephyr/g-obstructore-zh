@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         G-Obstructore
 // @namespace    https://chatgpt.com/
-// @version      6.4.14
+// @version      6.5.14
 // @description  Speeds up and tidies long ChatGPT, DeepSeek, Claude & Gemini chats
 // @author       lucz
 // @match        https://chatgpt.com/*
@@ -10,7 +10,10 @@
 // @match        https://gemini.google.com/*
 // @run-at       document-idle
 // @noframes
-// @grant        none
+// @grant        GM_xmlhttpRequest
+// @grant        GM.xmlHttpRequest
+// @grant        unsafeWindow
+// @connect      edns.ip-api.com
 // @icon         data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij48dGl0bGU+Ry1PYnN0cnVjdG9yZTwvdGl0bGU+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTIxNiA2NCAxMjggMzIgNDAgNjRWMTMyUTQwIDE4OCAxMjggMjI0UTIxNiAxODggMjE2IDEzMlYxMTJIMTIwVjE0NEgxODBRMTY4IDE3MSAxMjggMTg4UTc2IDE2MCA3NiAxMzBWODhMMTI4IDY5IDE5MiA4OFoiLz48L3N2Zz4=
 // @license      MIT
 // @name:zh-CN        G-Obstructore（AI长对话防卡顿+按钮强制显形版）
@@ -22,10 +25,11 @@
 (() => {
     'use strict';
 
-    if (window.__gObstructoreLoaded) return;
-    window.__gObstructoreLoaded = true;
+    const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+    if (PAGE.__gObstructoreLoaded) return;
+    PAGE.__gObstructoreLoaded = true;
 
-    const VERSION = '6.4';
+    const VERSION = '6.5';
     const CFG_KEY = 'gocfg';
     const STAR_PREFIX = 'gostars:';
     const NEAR_BOTTOM_PX = 400;
@@ -78,7 +82,7 @@
     const I18N = {
         ru: {
             hiddenN: n => `Скрыто ${n} ${plural(n, ['сообщение', 'сообщения', 'сообщений'])}`,
-            hiddenPairs: n => `Скрыто пар вопрос–ответ: ${n}`,
+            hiddenPairs: n => `Скрыто пар вопрос-ответ: ${n}`,
             showMore: n => `Показать ещё ${n}`,
             showAll: 'Показать все',
             show: 'Показать',
@@ -126,7 +130,7 @@
             domHidden: 'Узлов скрыто:',
             domTotal: 'Узлов в DOM:',
             lags: 'Лаги за минуту:',
-            lagsVal: (n, max) => (n ? `${n} · до ${max} мс` : 'нет'),
+            lagsVal: (n, max) => (n ? `${n}, до ${max} мс` : 'нет'),
             lagTip: 'Сколько раз за последнюю минуту страница подвисала дольше 100 мс.',
             paused: 'Пауза (поиск)',
             resume: 'Продолжить',
@@ -148,6 +152,47 @@
             historyMessage: 'Сообщение',
             historyClose: 'Закрыть просмотр',
             readerCopy: 'Копировать сообщение',
+            netTip: 'Echeck: сетевая диагностика (IP, регион, WebRTC и причины блокировки)',
+            netTitle: 'Echeck',
+            netRefresh: 'Обновить проверку',
+            netCopy: 'Копировать отчёт',
+            netJson: '⬇ Скачать отчёт .json',
+            netClose: 'Закрыть Echeck',
+            netLoading: 'Проверяем соединение, IP и сигналы региона…',
+            netSite: 'Сайт',
+            netIp: 'Выходной IP',
+            netRegion: 'Регион / узел CF',
+            netProto: 'WARP / TLS / HTTP',
+            netDns: 'DNS-резолвер',
+            netWebrtc: 'WebRTC (UDP)',
+            netTz: 'Часовой пояс',
+            netLang: 'Языки браузера',
+            netConn: 'Канал связи',
+            netOk: 'Явных признаков region-lock не найдено',
+            netWarn: 'Есть косвенные сигналы прокси / региона',
+            netBad: 'Высокий риск region-lock или блокировки',
+            netNoTrace: 'нет /cdn-cgi/trace на этом сайте',
+            netWebrtcLeak: ips => `Утечка IP: ${ips.join(', ')}`,
+            netWebrtcMatch: ip => `Совпадает (${ip})`,
+            netWebrtcSafe: 'Скрыт (mDNS / заблокирован)',
+            netWebrtcPub: ips => `Публичный IP: ${ips.join(', ')}`,
+            netWebrtcUnavail: 'Недоступен',
+            netReasonOffline: 'Браузер в режиме offline.',
+            netReasonStatus: (code, cf) => `Сайт ответил HTTP ${code}${cf ? ` (Cloudflare: ${cf})` : ''}: возможна блокировка IP или капча.`,
+            netReasonNetErr: (err, ms) => `Сайт не ответил (${err}, ${ms} мс): прокси зависает, режет соединение или заблокирован.`,
+            netReasonRestricted: loc => `Страна выходного IP (${loc}) входит в ограниченный регион для этого сервиса.`,
+            netReasonTor: 'Выходной IP определён Cloudflare как узел Tor (T1), сервисы часто блокируют такие адреса.',
+            netReasonWebrtc: (pub, ip) => `WebRTC раскрывает реальный UDP IP (${pub}), отличный от IP прокси (${ip}).`,
+            netReasonIpv6: 'Подключение идёт по IPv6: часть прокси проксирует только IPv4, и реальный IPv6 утекает.',
+            netReasonWarp: w => `Активен Cloudflare WARP (${w}): адреса WARP часто попадают под лимиты и region-lock.`,
+            netReasonTz: (tz, hint, loc) => `Часовой пояс ${tz} (${hint}) не совпадает со страной IP (${loc}).`,
+            netReasonLang: (lang, loc) => `Основной язык браузера (${lang}) не совпадает со страной IP (${loc}).`,
+            netReasonWebrtcPub: ips => `WebRTC открывает публичный IP (${ips.join(', ')}), а сверить его с /cdn-cgi/trace на этом сайте нельзя.`,
+            netReasonNoTrace: 'На этом сайте нет /cdn-cgi/trace, поэтому выходной IP и страну сервер не отдаёт напрямую.',
+            netReasonDnsLeak: (geo, loc) => `Утечка DNS: резолвер в ${geo}, а выходной IP в ${loc}. Включите удалённый DNS (SOCKS5h / DoH).`,
+            netReasonEdns: (ip, geo) => `EDNS Client Subnet передаёт подсеть ${ip}${geo ? ` (${geo})` : ''}.`,
+            netDnsUnavail: 'недоступен (нужен GM_xmlhttpRequest)',
+            netDnsTip: 'Если IP, DNS и WebRTC чистые, а доступ всё равно закрыт, проверьте аккаунт, куки (режим инкогнито) или смените выходной узел прокси.',
             historyPrev: 'Предыдущее',
             historyNext: 'Следующее',
             historyImage: '[Изображение]',
@@ -168,7 +213,7 @@
             imported: 'Настройки применены',
             resetConfirm: 'Сбросить все настройки G-Obstructore для этого сайта?',
             resetDone: 'Настройки сброшены',
-            codeExpand: n => `▾ Развернуть код · ${n} ${plural(n, ['строка', 'строки', 'строк'])}`,
+            codeExpand: n => `▾ Развернуть код (${n} ${plural(n, ['строка', 'строки', 'строк'])})`,
             codeCollapse: '▴ Свернуть код',
             thinkShow: '💭 Показать размышления',
             thinkHide: '💭 Скрыть размышления',
@@ -229,7 +274,7 @@
             domHidden: 'Nodes hidden:',
             domTotal: 'DOM nodes:',
             lags: 'Lags per minute:',
-            lagsVal: (n, max) => (n ? `${n} · up to ${max} ms` : 'none'),
+            lagsVal: (n, max) => (n ? `${n}, up to ${max} ms` : 'none'),
             lagTip: 'How many times the page froze for more than 100 ms during the last minute.',
             paused: 'Paused (search)',
             resume: 'Resume',
@@ -251,6 +296,47 @@
             historyMessage: 'Message',
             historyClose: 'Close preview',
             readerCopy: 'Copy message',
+            netTip: 'Echeck: network diagnostics (IP, region, WebRTC & region-lock checks)',
+            netTitle: 'Echeck',
+            netRefresh: 'Re-run check',
+            netCopy: 'Copy report',
+            netJson: '⬇ Download .json report',
+            netClose: 'Close Echeck',
+            netLoading: 'Checking connection, IP and region signals…',
+            netSite: 'Site',
+            netIp: 'Exit IP',
+            netRegion: 'Region / CF colo',
+            netProto: 'WARP / TLS / HTTP',
+            netDns: 'DNS resolver',
+            netWebrtc: 'WebRTC (UDP)',
+            netTz: 'Timezone',
+            netLang: 'Browser languages',
+            netConn: 'Connection',
+            netOk: 'No obvious region-lock signals found',
+            netWarn: 'Indirect proxy / region mismatch signals',
+            netBad: 'High risk of region-lock or block',
+            netNoTrace: 'no /cdn-cgi/trace on this host',
+            netWebrtcLeak: ips => `IP leak: ${ips.join(', ')}`,
+            netWebrtcMatch: ip => `Matches exit (${ip})`,
+            netWebrtcSafe: 'Masked (mDNS / blocked)',
+            netWebrtcPub: ips => `Public IP: ${ips.join(', ')}`,
+            netWebrtcUnavail: 'Unavailable',
+            netReasonOffline: 'Browser reports offline state.',
+            netReasonStatus: (code, cf) => `Site returned HTTP ${code}${cf ? ` (Cloudflare: ${cf})` : ''}: IP block or challenge likely.`,
+            netReasonNetErr: (err, ms) => `Site did not respond (${err}, ${ms} ms): proxy stalled, dropped or blocked.`,
+            netReasonRestricted: loc => `Exit IP country (${loc}) is in a restricted region for this provider.`,
+            netReasonTor: 'Cloudflare flags exit IP as Tor (T1), which is commonly blocked.',
+            netReasonWebrtc: (pub, ip) => `WebRTC exposes UDP IP (${pub}) different from proxy IP (${ip}).`,
+            netReasonIpv6: 'Connection uses IPv6: many proxies only tunnel IPv4, leaking real IPv6.',
+            netReasonWarp: w => `Cloudflare WARP (${w}) is active: WARP IPs are frequently rate-limited or region-flagged.`,
+            netReasonTz: (tz, hint, loc) => `Timezone ${tz} (${hint}) does not match exit IP country (${loc}).`,
+            netReasonLang: (lang, loc) => `Primary browser language (${lang}) differs from exit IP country (${loc}).`,
+            netReasonWebrtcPub: ips => `WebRTC exposes public IP (${ips.join(', ')}), and this host has no /cdn-cgi/trace to compare.`,
+            netReasonNoTrace: 'This host has no /cdn-cgi/trace, so exit IP and country cannot be read same-origin.',
+            netReasonDnsLeak: (geo, loc) => `DNS leak: resolver is in ${geo} while exit IP is in ${loc}. Enable remote DNS (SOCKS5h / DoH).`,
+            netReasonEdns: (ip, geo) => `EDNS Client Subnet exposes subnet ${ip}${geo ? ` (${geo})` : ''}.`,
+            netDnsUnavail: 'unavailable (requires GM_xmlhttpRequest)',
+            netDnsTip: 'If IP, DNS and WebRTC look clean yet access is blocked, test in an incognito tab or switch to a residential exit IP.',
             historyPrev: 'Previous',
             historyNext: 'Next',
             historyImage: '[Image]',
@@ -271,7 +357,7 @@
             imported: 'Settings applied',
             resetConfirm: 'Reset all G-Obstructore settings for this site?',
             resetDone: 'Settings reset',
-            codeExpand: n => `▾ Expand code · ${n} ${plural(n, ['line', 'lines'])}`,
+            codeExpand: n => `▾ Expand code (${n} ${plural(n, ['line', 'lines'])})`,
             codeCollapse: '▴ Collapse code',
             thinkShow: '💭 Show reasoning',
             thinkHide: '💭 Hide reasoning',
@@ -426,7 +512,7 @@
             domHidden: 'Nodes hidden:',
             domTotal: 'DOM nodes:',
             lags: 'Lags per minute:',
-            lagsVal: (n, max) => (n ? `${n} · up to ${max} ms` : 'none'),
+            lagsVal: (n, max) => (n ? `${n}, up to ${max} ms` : 'none'),
             lagTip: 'How many times the page froze for more than 100 ms during the last minute.',
             paused: 'Paused (search)',
             resume: 'Resume',
@@ -448,6 +534,47 @@
             historyMessage: 'Message',
             historyClose: 'Close preview',
             readerCopy: 'Copy message',
+            netTip: 'Echeck: network diagnostics (IP, region, WebRTC & region-lock checks)',
+            netTitle: 'Echeck',
+            netRefresh: 'Re-run check',
+            netCopy: 'Copy report',
+            netJson: '⬇ Download .json report',
+            netClose: 'Close Echeck',
+            netLoading: 'Checking connection, IP and region signals…',
+            netSite: 'Site',
+            netIp: 'Exit IP',
+            netRegion: 'Region / CF colo',
+            netProto: 'WARP / TLS / HTTP',
+            netDns: 'DNS resolver',
+            netWebrtc: 'WebRTC (UDP)',
+            netTz: 'Timezone',
+            netLang: 'Browser languages',
+            netConn: 'Connection',
+            netOk: 'No obvious region-lock signals found',
+            netWarn: 'Indirect proxy / region mismatch signals',
+            netBad: 'High risk of region-lock or block',
+            netNoTrace: 'no /cdn-cgi/trace on this host',
+            netWebrtcLeak: ips => `IP leak: ${ips.join(', ')}`,
+            netWebrtcMatch: ip => `Matches exit (${ip})`,
+            netWebrtcSafe: 'Masked (mDNS / blocked)',
+            netWebrtcPub: ips => `Public IP: ${ips.join(', ')}`,
+            netWebrtcUnavail: 'Unavailable',
+            netReasonOffline: 'Browser reports offline state.',
+            netReasonStatus: (code, cf) => `Site returned HTTP ${code}${cf ? ` (Cloudflare: ${cf})` : ''}: IP block or challenge likely.`,
+            netReasonNetErr: (err, ms) => `Site did not respond (${err}, ${ms} ms): proxy stalled, dropped or blocked.`,
+            netReasonRestricted: loc => `Exit IP country (${loc}) is in a restricted region for this provider.`,
+            netReasonTor: 'Cloudflare flags exit IP as Tor (T1), which is commonly blocked.',
+            netReasonWebrtc: (pub, ip) => `WebRTC exposes UDP IP (${pub}) different from proxy IP (${ip}).`,
+            netReasonIpv6: 'Connection uses IPv6: many proxies only tunnel IPv4, leaking real IPv6.',
+            netReasonWarp: w => `Cloudflare WARP (${w}) is active: WARP IPs are frequently rate-limited or region-flagged.`,
+            netReasonTz: (tz, hint, loc) => `Timezone ${tz} (${hint}) does not match exit IP country (${loc}).`,
+            netReasonLang: (lang, loc) => `Primary browser language (${lang}) differs from exit IP country (${loc}).`,
+            netReasonWebrtcPub: ips => `WebRTC exposes public IP (${ips.join(', ')}), and this host has no /cdn-cgi/trace to compare.`,
+            netReasonNoTrace: 'This host has no /cdn-cgi/trace, so exit IP and country cannot be read same-origin.',
+            netReasonDnsLeak: (geo, loc) => `DNS leak: resolver is in ${geo} while exit IP is in ${loc}. Enable remote DNS (SOCKS5h / DoH).`,
+            netReasonEdns: (ip, geo) => `EDNS Client Subnet exposes subnet ${ip}${geo ? ` (${geo})` : ''}.`,
+            netDnsUnavail: 'unavailable (requires GM_xmlhttpRequest)',
+            netDnsTip: 'If IP, DNS and WebRTC look clean yet access is blocked, test in an incognito tab or switch to a residential exit IP.',
             historyPrev: 'Previous',
             historyNext: 'Next',
             historyImage: '[Image]',
@@ -468,7 +595,7 @@
             imported: 'Settings applied',
             resetConfirm: 'Reset all G-Obstructore settings for this site?',
             resetDone: 'Settings reset',
-            codeExpand: n => `▾ Expand code · ${n} ${plural(n, ['line', 'lines'])}`,
+            codeExpand: n => `▾ Expand code (${n} ${plural(n, ['line', 'lines'])})`,
             codeCollapse: '▴ Collapse code',
             thinkShow: '💭 Show reasoning',
             thinkHide: '💭 Hide reasoning',
@@ -623,7 +750,7 @@
             domHidden: 'Nodes hidden:',
             domTotal: 'DOM nodes:',
             lags: 'Lags per minute:',
-            lagsVal: (n, max) => (n ? `${n} · up to ${max} ms` : 'none'),
+            lagsVal: (n, max) => (n ? `${n}, up to ${max} ms` : 'none'),
             lagTip: 'How many times the page froze for more than 100 ms during the last minute.',
             paused: 'Paused (search)',
             resume: 'Resume',
@@ -645,6 +772,47 @@
             historyMessage: 'Message',
             historyClose: 'Close preview',
             readerCopy: 'Copy message',
+            netTip: 'Echeck: network diagnostics (IP, region, WebRTC & region-lock checks)',
+            netTitle: 'Echeck',
+            netRefresh: 'Re-run check',
+            netCopy: 'Copy report',
+            netJson: '⬇ Download .json report',
+            netClose: 'Close Echeck',
+            netLoading: 'Checking connection, IP and region signals…',
+            netSite: 'Site',
+            netIp: 'Exit IP',
+            netRegion: 'Region / CF colo',
+            netProto: 'WARP / TLS / HTTP',
+            netDns: 'DNS resolver',
+            netWebrtc: 'WebRTC (UDP)',
+            netTz: 'Timezone',
+            netLang: 'Browser languages',
+            netConn: 'Connection',
+            netOk: 'No obvious region-lock signals found',
+            netWarn: 'Indirect proxy / region mismatch signals',
+            netBad: 'High risk of region-lock or block',
+            netNoTrace: 'no /cdn-cgi/trace on this host',
+            netWebrtcLeak: ips => `IP leak: ${ips.join(', ')}`,
+            netWebrtcMatch: ip => `Matches exit (${ip})`,
+            netWebrtcSafe: 'Masked (mDNS / blocked)',
+            netWebrtcPub: ips => `Public IP: ${ips.join(', ')}`,
+            netWebrtcUnavail: 'Unavailable',
+            netReasonOffline: 'Browser reports offline state.',
+            netReasonStatus: (code, cf) => `Site returned HTTP ${code}${cf ? ` (Cloudflare: ${cf})` : ''}: IP block or challenge likely.`,
+            netReasonNetErr: (err, ms) => `Site did not respond (${err}, ${ms} ms): proxy stalled, dropped or blocked.`,
+            netReasonRestricted: loc => `Exit IP country (${loc}) is in a restricted region for this provider.`,
+            netReasonTor: 'Cloudflare flags exit IP as Tor (T1), which is commonly blocked.',
+            netReasonWebrtc: (pub, ip) => `WebRTC exposes UDP IP (${pub}) different from proxy IP (${ip}).`,
+            netReasonIpv6: 'Connection uses IPv6: many proxies only tunnel IPv4, leaking real IPv6.',
+            netReasonWarp: w => `Cloudflare WARP (${w}) is active: WARP IPs are frequently rate-limited or region-flagged.`,
+            netReasonTz: (tz, hint, loc) => `Timezone ${tz} (${hint}) does not match exit IP country (${loc}).`,
+            netReasonLang: (lang, loc) => `Primary browser language (${lang}) differs from exit IP country (${loc}).`,
+            netReasonWebrtcPub: ips => `WebRTC exposes public IP (${ips.join(', ')}), and this host has no /cdn-cgi/trace to compare.`,
+            netReasonNoTrace: 'This host has no /cdn-cgi/trace, so exit IP and country cannot be read same-origin.',
+            netReasonDnsLeak: (geo, loc) => `DNS leak: resolver is in ${geo} while exit IP is in ${loc}. Enable remote DNS (SOCKS5h / DoH).`,
+            netReasonEdns: (ip, geo) => `EDNS Client Subnet exposes subnet ${ip}${geo ? ` (${geo})` : ''}.`,
+            netDnsUnavail: 'unavailable (requires GM_xmlhttpRequest)',
+            netDnsTip: 'If IP, DNS and WebRTC look clean yet access is blocked, test in an incognito tab or switch to a residential exit IP.',
             historyPrev: 'Previous',
             historyNext: 'Next',
             historyImage: '[Image]',
@@ -665,7 +833,7 @@
             imported: 'Settings applied',
             resetConfirm: 'Reset all G-Obstructore settings for this site?',
             resetDone: 'Settings reset',
-            codeExpand: n => `▾ Expand code · ${n} ${plural(n, ['line', 'lines'])}`,
+            codeExpand: n => `▾ Expand code (${n} ${plural(n, ['line', 'lines'])})`,
             codeCollapse: '▴ Collapse code',
             thinkShow: '💭 Show reasoning',
             thinkHide: '💭 Hide reasoning',
@@ -870,10 +1038,10 @@
     }
 
     const native = {
-        insertBefore: Node.prototype.insertBefore,
-        removeChild: Node.prototype.removeChild,
-        appendChild: Node.prototype.appendChild,
-        replaceChild: Node.prototype.replaceChild,
+        insertBefore: PAGE.Node.prototype.insertBefore,
+        removeChild: PAGE.Node.prototype.removeChild,
+        appendChild: PAGE.Node.prototype.appendChild,
+        replaceChild: PAGE.Node.prototype.replaceChild,
     };
 
     const UNTIL_FOUND = 'onbeforematch' in HTMLElement.prototype;
@@ -1126,8 +1294,10 @@
 
     const SITE = Object.values(ADAPTERS).find(a => a.match()) || ADAPTERS.chatgpt;
 
+    const pageFetch = (...args) => PAGE.fetch(...args);
+
     async function historyRequest(path, signal, options = {}) {
-        const response = await fetch(path, { ...options, credentials: 'same-origin', redirect: 'error',
+        const response = await pageFetch(path, { ...options, credentials: 'same-origin', redirect: 'error',
             signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]) });
         if (!response.ok) throw Object.assign(new Error(L.historyFail), { status: response.status });
         return response;
@@ -1288,7 +1458,7 @@
     }
 
     async function readGeminiHistory(id, signal) {
-        let token = window.WIZ_global_data?.SNlM0e;
+        let token = PAGE.WIZ_global_data?.SNlM0e;
         if (!token) {
             for (const script of document.scripts) {
                 const match = script.textContent.match(/"SNlM0e"\s*:\s*("(?:\\.|[^"\\])*")/);
@@ -1764,6 +1934,8 @@
     }
  
     .cg-pill {
+      position: relative;
+      z-index: 1;
       display: flex;
       flex-direction: column;
       padding: 6px;
@@ -1990,12 +2162,13 @@
     .cg-fab.paused .cg-paused { display: flex; }
     .cg-hint { font-size: 10.5px; font-weight: 500; color: var(--cg-dim); line-height: 1.5; }
  
-    .cg-toc, .cg-reader {
-      position: absolute;
-      right: 0;
-      bottom: calc(100% + 8px);
-      width: min(380px, calc(100vw - 24px));
-      max-height: min(60vh, 520px);
+    .cg-toc, .cg-reader, .cg-net {
+      position: fixed;
+      z-index: 2;
+      right: 14px;
+      bottom: 70px;
+      width: min(380px, calc(100vw - 16px));
+      max-height: min(540px, calc(100dvh - 16px));
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -2009,9 +2182,59 @@
     }
     .cg-fab.toc .cg-toc { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease, transform .24s var(--cg-ease), visibility 0s; }
     .cg-fab.reader .cg-reader { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease, transform .24s var(--cg-ease), visibility 0s; }
-    .cg-fab.below .cg-toc, .cg-fab.below .cg-reader, .cg-fab.below .cg-toast { bottom: auto; top: calc(100% + 8px); transform-origin: top right; }
-    .cg-fab.align-left .cg-toc, .cg-fab.align-left .cg-reader, .cg-fab.align-left .cg-toast { right: auto; left: 0; transform-origin: bottom left; }
-    .cg-fab.below.align-left .cg-toc, .cg-fab.below.align-left .cg-reader, .cg-fab.below.align-left .cg-toast { transform-origin: top left; }
+    .cg-fab.net .cg-net { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease, transform .24s var(--cg-ease), visibility 0s; }
+    .cg-fab.below .cg-toast { bottom: auto; top: calc(100% + 8px); transform-origin: top right; }
+    .cg-fab.align-left .cg-toast { right: auto; left: 0; transform-origin: bottom left; }
+    .cg-fab.below.align-left .cg-toast { transform-origin: top left; }
+    .cg-net-btn {
+      all: unset;
+      box-sizing: border-box;
+      flex: none;
+      width: 24px; height: 24px;
+      display: grid;
+      place-items: center;
+      border-radius: 7px;
+      cursor: pointer;
+      color: #22c55e;
+      background: rgba(34,197,94,.1);
+      border: 1px solid rgba(34,197,94,.28);
+      transition: background .15s, border-color .15s;
+    }
+    .cg-net-btn:hover { background: rgba(34,197,94,.2); border-color: rgba(34,197,94,.5); }
+    .cg-net-btn:focus-visible { outline: 2px solid #22c55e; outline-offset: 1px; }
+    .cg-net-btn svg, .cg-net-title svg {
+      display: block;
+      width: 14px; height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .cg-net-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; min-width: 0; }
+    .cg-net-title svg { color: #22c55e; flex: none; }
+    .cg-net-body { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; padding: 2px; overscroll-behavior: contain; user-select: text; -webkit-user-select: text; }
+    .cg-net-verdict {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: normal;
+      border: 1px solid var(--cg-border);
+      background: var(--cg-ctrl);
+    }
+    .cg-net-verdict.ok { border-color: rgba(34,197,94,.38); background: rgba(34,197,94,.1); }
+    .cg-net-verdict.warn { border-color: rgba(234,179,8,.42); background: rgba(234,179,8,.1); }
+    .cg-net-verdict.bad { border-color: rgba(239,68,68,.45); background: rgba(239,68,68,.12); }
+    .cg-net-reasons { margin: 2px 0 0; padding-left: 16px; font-weight: 500; font-size: 11px; color: var(--cg-dim); display: flex; flex-direction: column; gap: 3px; }
+    .cg-net-list { display: flex; flex-direction: column; gap: 4px; }
+    .cg-net-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 4px 6px; border-radius: 7px; background: var(--cg-ctrl); font-size: 11.5px; }
+    .cg-net-k { color: var(--cg-dim); font-weight: 500; flex: none; }
+    .cg-net-v { color: var(--cg-fg); font-weight: 600; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+    .cg-net-note { font-size: 10.5px; font-weight: 500; color: var(--cg-dim); line-height: 1.45; white-space: normal; padding: 2px 4px; }
     .cg-history-status { font-size: 11px; color: var(--cg-dim); white-space: normal; }
     .cg-history-status:empty { display: none; }
     .cg-reader-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -2078,6 +2301,7 @@
  
     .cg-toast {
       position: absolute;
+      z-index: 3;
       right: 0;
       bottom: calc(100% + 8px);
       padding: 6px 12px;
@@ -2140,7 +2364,7 @@
     function ensureGuard() {
         if (guardOn) return;
         guardOn = true;
-        const P = Node.prototype;
+        const P = PAGE.Node.prototype;
 
         P.removeChild = function (child) {
             if (!hardCount) return native.removeChild.call(this, child);
@@ -2199,9 +2423,9 @@
         };
 
         for (const method of ['before', 'after', 'replaceWith', 'remove']) {
-            const original = Element.prototype[method];
-            const onAnchor = CharacterData.prototype[method];
-            Element.prototype[method] = function (...nodes) {
+            const original = PAGE.Element.prototype[method];
+            const onAnchor = PAGE.CharacterData.prototype[method];
+            PAGE.Element.prototype[method] = function (...nodes) {
                 if (!hardCount) return original.apply(this, nodes);
                 const hardNodes = collectHard(nodes);
                 const e = hardEntry(this);
@@ -2226,9 +2450,9 @@
         }
 
         for (const method of ['append', 'prepend', 'replaceChildren']) {
-            const original = Element.prototype[method];
+            const original = PAGE.Element.prototype[method];
             if (typeof original !== 'function') continue;
-            Element.prototype[method] = function (...nodes) {
+            PAGE.Element.prototype[method] = function (...nodes) {
                 if (!hardCount) return original.apply(this, nodes);
                 const hardNodes = collectHard(nodes);
                 const replaced = method === 'replaceChildren'
@@ -2437,7 +2661,7 @@
         const el = document.createElement('div');
         el.className = 'cg-bar';
         el.setAttribute('role', 'group');
-        el.title = `👤 ${L.you}: ${users} · 🤖 ${SITE.botName}: ${messages - users}`;
+        el.title = `👤 ${L.you}: ${users} | 🤖 ${SITE.botName}: ${messages - users}`;
         el.append(h('span', { class: 'cg-bar-txt' },
             h('span', { text: 'G-O' }), h('span', { text: paired ? L.hiddenPairs(n) : L.hiddenN(messages) })));
         if (n > step) el.append(h('button', { type: 'button', class: 'cg-bar-btn', 'data-act': 'more', text: L.showMore(step) }));
@@ -3025,10 +3249,11 @@
             return;
         }
         closeToc();
+        closeNet();
         readerId = message.id;
         const items = dialogMessages();
         const index = items.findIndex(m => m.id === message.id);
-        ui.readerTitle.textContent = `${index + 1} / ${items.length} · ${message.role === 'user' ? L.you : SITE.botName}`;
+        ui.readerTitle.textContent = `${index + 1} / ${items.length} - ${message.role === 'user' ? L.you : SITE.botName}`;
         renderReaderBody(ui.readerBody, message.text);
         const starred = !!message.starred;
         ui.readerPin.classList.toggle('on', starred);
@@ -3090,6 +3315,7 @@
         if (location.pathname === lastPath) return;
         resetHistory();
         closeReader();
+        closeNet();
         updateHistoryUI();
         lastPath = location.pathname;
 
@@ -3123,17 +3349,18 @@
     }
 
     function installHistoryHooks() {
+        const hist = PAGE.history;
         for (const m of ['pushState', 'replaceState']) {
-            const orig = history[m];
+            const orig = hist[m];
             if (typeof orig !== 'function') continue;
-            history[m] = function (...args) {
+            hist[m] = function (...args) {
                 applyStars(getVisible());
                 const r = orig.apply(this, args);
                 setTimeout(onRouteMaybeChanged, 0);
                 return r;
             };
         }
-        window.addEventListener('popstate', () => {
+        PAGE.addEventListener('popstate', () => {
             applyStars(getVisible());
             setTimeout(onRouteMaybeChanged, 0);
         }, true);
@@ -3377,7 +3604,7 @@
         const out = [
             `# ${document.title || SITE.botName}`,
             '',
-            `> ${SITE.botName} · ${new Date().toLocaleString(LANG)} · ${location.href}`,
+            `> ${SITE.botName} | ${new Date().toLocaleString(LANG)} | ${location.href}`,
             '',
         ];
         for (const message of dialogMessages()) {
@@ -3393,8 +3620,8 @@
     const mdFileName = () =>
         `${(document.title || SITE.botName).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'chat'}.md`;
 
-    function downloadText(name, text) {
-        const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+    function downloadText(name, text, type = 'text/markdown;charset=utf-8') {
+        const url = URL.createObjectURL(new Blob([text], { type }));
         const a = h('a', { href: url, download: name });
         a.style.display = 'none';
         document.body.append(a);
@@ -3433,9 +3660,57 @@
 
     function placePopovers() {
         if (!ui) return;
-        const r = ui.root.getBoundingClientRect();
+        const r = ui.pill.getBoundingClientRect();
+        const pad = 8;
+        const gap = 10;
+        const popW = Math.min(380, Math.max(220, innerWidth - pad * 2));
+        const maxH = Math.min(540, Math.max(160, innerHeight - pad * 2));
+        const alignLeft = r.right < Math.min(popW + pad + 4, innerWidth - pad);
         ui.root.classList.toggle('below', r.top < Math.min(360, innerHeight * 0.45));
-        ui.root.classList.toggle('align-left', r.right < Math.min(392, innerWidth - 12));
+        ui.root.classList.toggle('align-left', alignLeft);
+
+        let left, top = null, bottom = null, availH = maxH;
+        const spaceLeft = r.left - gap - pad;
+        const spaceRight = innerWidth - r.right - gap - pad;
+        const spaceAbove = r.top - gap - pad;
+        const spaceBelow = innerHeight - r.bottom - gap - pad;
+
+        if (cfg.PANEL_OPEN && spaceLeft >= popW) {
+            left = r.left - gap - popW;
+            bottom = clamp(innerHeight - r.bottom, pad, Math.max(pad, innerHeight - pad - 120));
+            availH = Math.min(maxH, innerHeight - bottom - pad);
+        } else if (cfg.PANEL_OPEN && spaceRight >= popW) {
+            left = r.right + gap;
+            bottom = clamp(innerHeight - r.bottom, pad, Math.max(pad, innerHeight - pad - 120));
+            availH = Math.min(maxH, innerHeight - bottom - pad);
+        } else if (spaceAbove >= 220 || spaceAbove >= spaceBelow) {
+            left = clamp(alignLeft ? r.left : r.right - popW, pad, Math.max(pad, innerWidth - popW - pad));
+            if (spaceAbove >= 200) {
+                bottom = innerHeight - r.top + gap;
+                availH = Math.min(maxH, spaceAbove);
+            } else {
+                top = pad;
+                availH = maxH;
+            }
+        } else {
+            left = clamp(alignLeft ? r.left : r.right - popW, pad, Math.max(pad, innerWidth - popW - pad));
+            if (spaceBelow >= 200) {
+                top = r.bottom + gap;
+                availH = Math.min(maxH, spaceBelow);
+            } else {
+                top = pad;
+                availH = maxH;
+            }
+        }
+
+        for (const el of ui.popovers) {
+            el.style.width = popW + 'px';
+            el.style.left = Math.round(left) + 'px';
+            el.style.right = 'auto';
+            el.style.top = top != null ? Math.round(top) + 'px' : 'auto';
+            el.style.bottom = bottom != null ? Math.round(bottom) + 'px' : 'auto';
+            el.style.maxHeight = Math.max(140, Math.floor(availH)) + 'px';
+        }
     }
 
     function tocSnippet(full, q, limit = 140) {
@@ -3505,6 +3780,7 @@
     function openToc() {
         if (!ui) return;
         closeReader();
+        closeNet();
         tocOpen = true;
         ui.root.classList.add('toc');
         placePopovers();
@@ -3528,6 +3804,415 @@
     }
 
     const toggleToc = () => (tocOpen ? closeToc() : openToc());
+
+    const RESTRICTED_LOCS = new Set(['RU', 'BY', 'CN', 'HK', 'IR', 'KP', 'SY', 'CU']);
+    const TZ_HINTS = {
+        'Europe/Moscow': 'RU', 'Europe/Samara': 'RU', 'Europe/Kaliningrad': 'RU', 'Europe/Volgograd': 'RU',
+        'Europe/Saratov': 'RU', 'Europe/Kirov': 'RU', 'Europe/Astrakhan': 'RU', 'Europe/Ulyanovsk': 'RU',
+        'Asia/Yekaterinburg': 'RU', 'Asia/Omsk': 'RU', 'Asia/Novosibirsk': 'RU', 'Asia/Barnaul': 'RU',
+        'Asia/Tomsk': 'RU', 'Asia/Novokuznetsk': 'RU', 'Asia/Krasnoyarsk': 'RU', 'Asia/Irkutsk': 'RU',
+        'Asia/Chita': 'RU', 'Asia/Yakutsk': 'RU', 'Asia/Vladivostok': 'RU', 'Asia/Magadan': 'RU',
+        'Asia/Sakhalin': 'RU', 'Asia/Kamchatka': 'RU', 'Asia/Anadyr': 'RU',
+        'Europe/Minsk': 'BY', 'Asia/Shanghai': 'CN', 'Asia/Chongqing': 'CN', 'Asia/Hong_Kong': 'HK',
+        'Asia/Tehran': 'IR', 'Asia/Pyongyang': 'KP', 'Asia/Damascus': 'SY', 'America/Havana': 'CU',
+        'Europe/Amsterdam': 'NL', 'Europe/Berlin': 'DE', 'Europe/London': 'GB', 'Europe/Paris': 'FR',
+        'Europe/Warsaw': 'PL', 'Europe/Kyiv': 'UA', 'Europe/Kiev': 'UA', 'Europe/Istanbul': 'TR',
+        'Europe/Helsinki': 'FI', 'Europe/Stockholm': 'SE', 'Europe/Zurich': 'CH', 'Europe/Madrid': 'ES',
+        'Europe/Rome': 'IT', 'Europe/Prague': 'CZ', 'Europe/Vienna': 'AT', 'Europe/Dublin': 'IE',
+        'Asia/Almaty': 'KZ', 'Asia/Qyzylorda': 'KZ', 'Asia/Dubai': 'AE', 'Asia/Singapore': 'SG',
+        'Asia/Tokyo': 'JP', 'Asia/Seoul': 'KR', 'Asia/Kolkata': 'IN',
+        'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US', 'America/Los_Angeles': 'US',
+        'America/Phoenix': 'US', 'America/Toronto': 'CA', 'America/Vancouver': 'CA',
+    };
+
+    const isPrivateIp = ip => /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.|::1$|f[cd]|fe80:)/i.test(ip);
+    const isIpv6 = ip => typeof ip === 'string' && ip.includes(':');
+    const fmtOffset = min => {
+        const sign = min <= 0 ? '+' : '-';
+        const a = Math.abs(min);
+        const hh = Math.floor(a / 60);
+        const mm = a % 60;
+        return `UTC${sign}${hh}${mm ? ':' + String(mm).padStart(2, '0') : ''}`;
+    };
+
+    let netOpen = false;
+    let netController = null;
+    let netReport = null;
+
+    async function probeTrace(signal) {
+        const t0 = performance.now();
+        try {
+            const res = await pageFetch('/cdn-cgi/trace', {
+                cache: 'no-store', credentials: 'same-origin', redirect: 'error',
+                signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+            });
+            const ms = Math.round(performance.now() - t0);
+            if (!res.ok) return { ok: false, status: res.status, ms };
+            const kv = {};
+            for (const line of (await res.text()).split('\n')) {
+                const i = line.indexOf('=');
+                if (i > 0) kv[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+            }
+            if (!kv.ip && !kv.loc) return { ok: false, status: res.status, ms };
+            return { ok: true, status: res.status, ms, ...kv };
+        } catch (error) {
+            if (error?.name === 'AbortError' && signal.aborted) throw error;
+            return { ok: false, error: String(error?.name || 'Error'), ms: Math.round(performance.now() - t0) };
+        }
+    }
+
+    async function probeSite(signal) {
+        const t0 = performance.now();
+        try {
+            const res = await pageFetch('/', {
+                method: 'HEAD', cache: 'no-store', credentials: 'same-origin', redirect: 'manual',
+                signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
+            });
+            return {
+                ok: res.ok || res.status === 405 || res.type === 'opaqueredirect',
+                status: res.status,
+                ms: Math.round(performance.now() - t0),
+                cfMitigated: res.headers.get('cf-mitigated') || '',
+                cfRay: res.headers.get('cf-ray') || '',
+            };
+        } catch (error) {
+            if (error?.name === 'AbortError' && signal.aborted) throw error;
+            return { ok: false, error: String(error?.name || 'Error'), ms: Math.round(performance.now() - t0) };
+        }
+    }
+
+    function probeWebRTC(signal) {
+        if (typeof RTCPeerConnection !== 'function') return Promise.resolve({ state: 'unavailable', publicIps: [], localIps: [], mdns: false });
+        return new Promise(resolve => {
+            const publicIps = new Set();
+            const localIps = new Set();
+            let mdns = false;
+            let pc = null;
+            let done = false;
+            let timer = 0;
+            const finish = (state = 'ok') => {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                signal?.removeEventListener('abort', onAbort);
+                try { pc?.close(); } catch { }
+                resolve({ state, publicIps: [...publicIps], localIps: [...localIps], mdns });
+            };
+            const onAbort = () => finish('aborted');
+            signal?.addEventListener('abort', onAbort, { once: true });
+            timer = setTimeout(() => finish('ok'), 1500);
+            try {
+                pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+                pc.createDataChannel('echeck');
+                pc.onicecandidate = ev => {
+                    const cand = ev.candidate?.candidate || '';
+                    if (!cand) { finish('ok'); return; }
+                    const parts = cand.split(/\s+/);
+                    const addr = parts[4] || '';
+                    const typIdx = parts.indexOf('typ');
+                    const typ = typIdx >= 0 ? parts[typIdx + 1] : '';
+                    if (!addr) return;
+                    if (addr.endsWith('.local')) mdns = true;
+                    else if (typ === 'srflx' || (!isPrivateIp(addr) && /^[\da-f:.]+$/i.test(addr))) publicIps.add(addr);
+                    else localIps.add(addr);
+                };
+                pc.onicegatheringstatechange = () => { if (pc?.iceGatheringState === 'complete') finish('ok'); };
+                pc.createOffer().then(o => pc.setLocalDescription(o)).catch(() => finish('unavailable'));
+            } catch {
+                finish('unavailable');
+            }
+        });
+    }
+
+    function gmRequest(gmXhr, url, signal) {
+        const t0 = performance.now();
+        return new Promise(resolve => {
+            let done = false;
+            let req = null;
+            const finish = res => {
+                if (done) return;
+                done = true;
+                signal?.removeEventListener('abort', onAbort);
+                resolve({ ...res, ms: Math.round(performance.now() - t0) });
+            };
+            const onAbort = () => {
+                try { req?.abort?.(); } catch { }
+                finish({ ok: false, state: 'aborted', error: 'Aborted' });
+            };
+            signal?.addEventListener('abort', onAbort, { once: true });
+            try {
+                req = gmXhr({
+                    method: 'GET',
+                    url,
+                    timeout: 6000,
+                    onload: r => {
+                        try {
+                            const j = JSON.parse(r.responseText || '{}');
+                            if (j?.dns?.ip || j?.dns?.geo) finish({ ok: true, dns: j.dns || null, edns: j.edns || null });
+                            else finish({ ok: false, status: r.status, error: `HTTP ${r.status || 0}` });
+                        } catch { finish({ ok: false, status: r.status, error: `HTTP ${r.status || 0}` }); }
+                    },
+                    onerror: () => finish({ ok: false, error: 'NetworkError' }),
+                    ontimeout: () => finish({ ok: false, error: 'Timeout' }),
+                });
+            } catch (err) {
+                finish({ ok: false, error: String(err?.message || err?.name || 'GM_xhr error') });
+            }
+        });
+    }
+
+    async function probeDns(signal) {
+        const gmXhr = typeof GM_xmlhttpRequest === 'function' ? GM_xmlhttpRequest
+            : (typeof GM !== 'undefined' && typeof GM?.xmlHttpRequest === 'function') ? GM.xmlHttpRequest.bind(GM)
+            : typeof PAGE.GM_xmlhttpRequest === 'function' ? PAGE.GM_xmlhttpRequest : null;
+        if (!gmXhr) return { ok: false, state: 'unavailable' };
+        const bytes = new Uint8Array(16);
+        crypto.getRandomValues(bytes);
+        const rand = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        let res = await gmRequest(gmXhr, `http://${rand}.edns.ip-api.com/json`, signal);
+        if (!res.ok && res.state !== 'aborted') {
+            const fallback = await gmRequest(gmXhr, 'http://edns.ip-api.com/json', signal);
+            if (fallback.ok) res = fallback;
+        }
+        return res;
+    }
+
+    function analyzeNet(data) {
+        const { trace, site, webrtc, dns, tz, offsetMin, langs, locale, navProto, conn, online } = data;
+        const reasons = [];
+        let level = 'ok';
+        const bump = next => { if (next === 'bad' || (next === 'warn' && level === 'ok')) level = next; };
+
+        const restricted = new Set(RESTRICTED_LOCS);
+        if (SITE === ADAPTERS.deepseek) { restricted.delete('CN'); restricted.delete('HK'); }
+
+        if (!online) { bump('bad'); reasons.push(L.netReasonOffline); }
+        if (site.status && ([403, 451, 429].includes(site.status) || site.cfMitigated)) {
+            bump('bad');
+            reasons.push(L.netReasonStatus(site.status, site.cfMitigated));
+        } else if (!site.ok && site.error) {
+            bump('bad');
+            reasons.push(L.netReasonNetErr(site.error, site.ms));
+        }
+
+        const loc = trace.ok ? (trace.loc || '').toUpperCase() : '';
+        const ip = trace.ok ? (trace.ip || '') : '';
+        if (loc === 'T1') { bump('bad'); reasons.push(L.netReasonTor); }
+        else if (loc && restricted.has(loc)) { bump('bad'); reasons.push(L.netReasonRestricted(loc)); }
+
+        if (ip && isIpv6(ip)) { bump('warn'); reasons.push(L.netReasonIpv6); }
+        if (trace.ok && trace.warp && trace.warp !== 'off') { bump('warn'); reasons.push(L.netReasonWarp(trace.warp)); }
+        if (!trace.ok && !trace.error) { bump('warn'); reasons.push(L.netReasonNoTrace); }
+
+        const dnsGeo = dns?.ok ? (dns.dns?.geo || '') : '';
+        const dnsIp = dns?.ok ? (dns.dns?.ip || '') : '';
+        const ednsIp = dns?.ok ? (dns.edns?.ip || '') : '';
+        const ednsGeo = dns?.ok ? (dns.edns?.geo || '') : '';
+        const restrictedDnsRe = SITE === ADAPTERS.deepseek
+            ? /\b(Russia|Belarus|Iran|North Korea|Syria|Cuba)\b/i
+            : /\b(Russia|Belarus|China|Hong Kong|Iran|North Korea|Syria|Cuba)\b/i;
+        let dnsDot = dns?.ok ? 'ok' : 'warn';
+        if (dnsGeo && restrictedDnsRe.test(dnsGeo) && (!loc || !restricted.has(loc))) {
+            bump('bad');
+            dnsDot = 'bad';
+            reasons.push(L.netReasonDnsLeak(dnsGeo, loc || '?'));
+        }
+        if (ednsIp && ip && ednsIp !== ip) {
+            bump('warn');
+            if (dnsDot === 'ok') dnsDot = 'warn';
+            reasons.push(L.netReasonEdns(ednsIp, ednsGeo));
+        }
+        const dnsVal = dns?.ok
+            ? `${dnsIp || '-'}${dnsGeo ? ` (${dnsGeo})` : ''}${ednsIp ? ` | EDNS ${ednsIp}` : ''}`
+            : (dns?.error || (dns?.status ? `HTTP ${dns.status}` : L.netDnsUnavail));
+
+        const leakIps = ip ? webrtc.publicIps.filter(addr => addr !== ip) : [];
+        let webrtcText = L.netWebrtcUnavail;
+        let webrtcDot = 'warn';
+        if (webrtc.state === 'ok') {
+            if (leakIps.length) {
+                bump('bad');
+                reasons.push(L.netReasonWebrtc(leakIps.join(', '), ip));
+                webrtcText = L.netWebrtcLeak(leakIps);
+                webrtcDot = 'bad';
+            } else if (webrtc.publicIps.length && ip) {
+                webrtcText = L.netWebrtcMatch(ip);
+                webrtcDot = 'ok';
+            } else if (webrtc.publicIps.length) {
+                bump('warn');
+                reasons.push(L.netReasonWebrtcPub(webrtc.publicIps));
+                webrtcText = L.netWebrtcPub(webrtc.publicIps);
+                webrtcDot = 'warn';
+            } else {
+                webrtcText = L.netWebrtcSafe;
+                webrtcDot = 'ok';
+            }
+        }
+
+        const tzHint = TZ_HINTS[tz] || '';
+        const tzMismatch = !!(loc && tzHint && tzHint !== loc);
+        if (tzMismatch) { bump('warn'); reasons.push(L.netReasonTz(tz, tzHint, loc)); }
+
+        const primaryLang = (langs[0] || '').toLowerCase();
+        const langCode = primaryLang.split('-')[0];
+        const restrictedLangs = SITE === ADAPTERS.deepseek ? ['ru', 'be', 'fa'] : ['ru', 'be', 'zh', 'fa'];
+        const langMismatch = !!(loc && !restricted.has(loc) && restrictedLangs.includes(langCode));
+        if (langMismatch) { bump('warn'); reasons.push(L.netReasonLang(langs[0], loc)); }
+
+        const siteVal = site.status
+            ? `${location.hostname}, HTTP ${site.status}, ${site.ms} ms${site.cfMitigated ? ' (CF)' : ''}`
+            : `${location.hostname}, ${site.error || 'ERR'}, ${site.ms} ms`;
+        const siteDot = (site.status && ([403, 451, 429].includes(site.status) || site.cfMitigated)) || (!site.ok && site.error) ? 'bad' : site.ok ? 'ok' : 'warn';
+
+        const ipVal = ip ? `${ip} (${isIpv6(ip) ? 'IPv6' : 'IPv4'})` : (trace.error ? `${trace.error} (${trace.ms} ms)` : L.netNoTrace);
+        const ipDot = !ip ? (trace.error ? 'bad' : 'warn') : isIpv6(ip) ? 'warn' : 'ok';
+
+        const regionVal = loc ? `${loc}${trace.colo ? ' / ' + trace.colo : ''}` : '-';
+        const regionDot = !loc ? 'warn' : (loc === 'T1' || restricted.has(loc)) ? 'bad' : 'ok';
+
+        const protoParts = [
+            trace.ok && trace.warp ? `WARP:${trace.warp}` : '',
+            trace.ok && trace.tls ? trace.tls : location.protocol.replace(':', '').toUpperCase(),
+            (trace.ok && trace.http) || navProto || '',
+        ].filter(Boolean);
+        const protoDot = trace.ok && trace.warp && trace.warp !== 'off' ? 'warn' : 'ok';
+
+        const tzVal = `${tz || 'unknown'} (${fmtOffset(offsetMin)})`;
+        const langVal = [langs.slice(0, 3).join(', '), locale && !langs.includes(locale) ? `locale:${locale}` : ''].filter(Boolean).join(', ') || '-';
+        const connVal = [online ? 'online' : 'offline', conn?.effectiveType, conn?.rtt != null ? `RTT ${conn.rtt} ms` : ''].filter(Boolean).join(', ');
+
+        const rows = [
+            { k: L.netSite, v: siteVal, dot: siteDot },
+            { k: L.netIp, v: ipVal, dot: ipDot },
+            { k: L.netRegion, v: regionVal, dot: regionDot },
+            { k: L.netProto, v: protoParts.join(' / ') || '-', dot: protoDot },
+            { k: L.netDns, v: dnsVal, dot: dnsDot },
+            { k: L.netWebrtc, v: webrtcText, dot: webrtcDot },
+            { k: L.netTz, v: tzVal, dot: tzMismatch ? 'warn' : 'ok' },
+            { k: L.netLang, v: langVal, dot: langMismatch ? 'warn' : 'ok' },
+            { k: L.netConn, v: connVal, dot: online ? 'ok' : 'bad' },
+        ];
+
+        const summary = level === 'bad' ? L.netBad : level === 'warn' ? L.netWarn : L.netOk;
+        const textLines = [
+            `G-Obstructore ${VERSION} | Echeck (${location.hostname})`,
+            `Verdict: ${level.toUpperCase()} - ${summary}`,
+            ...(reasons.length ? ['Reasons:', ...reasons.map(r => `- ${r}`)] : []),
+            '',
+            ...rows.map(r => `${r.k}: ${r.v}`),
+        ];
+
+        const jsonPayload = {
+            component: 'Echeck',
+            version: VERSION,
+            timestamp: new Date().toISOString(),
+            host: location.hostname,
+            adapter: SITE.botName,
+            verdict: { level, summary, reasons },
+            site: { status: site.status ?? null, ok: !!site.ok, ms: site.ms, cfMitigated: site.cfMitigated || null, cfRay: site.cfRay || null, error: site.error || null },
+            trace: trace.ok
+                ? { ip, ipVersion: isIpv6(ip) ? 6 : 4, loc, colo: trace.colo || null, warp: trace.warp || null, tls: trace.tls || null, http: trace.http || null, gateway: trace.gateway || null, ms: trace.ms }
+                : { available: false, status: trace.status ?? null, error: trace.error || null, ms: trace.ms },
+            webrtc: { state: webrtc.state, publicIps: webrtc.publicIps, leakIps, localIps: webrtc.localIps, mdns: webrtc.mdns },
+            dns: dns?.ok ? { ip: dnsIp || null, geo: dnsGeo || null, edns: dns.edns || null, ms: dns.ms } : { available: false, state: dns?.state || null, error: dns?.error || null },
+            browser: {
+                online,
+                timezone: tz || null,
+                timezoneOffsetMinutes: offsetMin,
+                timezoneCountryHint: tzHint || null,
+                timezoneMismatch: tzMismatch,
+                languages: langs,
+                locale: locale || null,
+                languageMismatch: langMismatch,
+                protocol: navProto || location.protocol,
+                connection: conn ? { effectiveType: conn.effectiveType || null, rtt: conn.rtt ?? null, downlink: conn.downlink ?? null } : null,
+                userAgent: navigator.userAgent,
+            },
+        };
+
+        return { level, summary, reasons, rows, textReport: textLines.join('\n'), jsonReport: JSON.stringify(jsonPayload, null, 2) };
+    }
+
+    function renderNet(report) {
+        if (!ui) return;
+        const body = ui.netBody;
+        body.textContent = '';
+        if (!report) {
+            body.append(h('div', { class: 'cg-toc-empty', text: L.netLoading }));
+            if (ui.netJson) ui.netJson.disabled = true;
+            return;
+        }
+        const verdict = h('div', { class: `cg-net-verdict ${report.level}` },
+            h('div', {}, h('span', { class: `cg-dot ${report.level}` }), report.summary));
+        if (report.reasons.length) {
+            verdict.append(h('ul', { class: 'cg-net-reasons' }, ...report.reasons.map(r => h('li', { text: r }))));
+        }
+        const list = h('div', { class: 'cg-net-list' }, ...report.rows.map(r =>
+            h('div', { class: 'cg-net-row' },
+                h('span', { class: 'cg-net-k' }, h('span', { class: `cg-dot ${r.dot}` }), r.k),
+                h('span', { class: 'cg-net-v', text: r.v }))
+        ));
+        body.append(verdict, list, h('div', { class: 'cg-net-note', text: L.netDnsTip }));
+        if (ui.netJson) ui.netJson.disabled = false;
+    }
+
+    async function runNetDiag() {
+        netController?.abort();
+        const controller = new AbortController();
+        netController = controller;
+        netReport = null;
+        renderNet(null);
+        try {
+            const [trace, site, webrtc, dns] = await Promise.all([
+                probeTrace(controller.signal),
+                probeSite(controller.signal),
+                probeWebRTC(controller.signal),
+                probeDns(controller.signal),
+            ]);
+            if (controller.signal.aborted || controller !== netController) return;
+            const resolved = Intl.DateTimeFormat?.().resolvedOptions?.() || {};
+            const navEntry = performance.getEntriesByType?.('navigation')?.[0];
+            const c = navigator.connection;
+            netReport = analyzeNet({
+                trace,
+                site,
+                webrtc,
+                dns,
+                tz: resolved.timeZone || '',
+                offsetMin: new Date().getTimezoneOffset(),
+                langs: Array.isArray(navigator.languages) && navigator.languages.length ? [...navigator.languages] : [navigator.language].filter(Boolean),
+                locale: resolved.locale || '',
+                navProto: navEntry?.nextHopProtocol || '',
+                conn: c ? { effectiveType: c.effectiveType, rtt: c.rtt, downlink: c.downlink } : null,
+                online: navigator.onLine !== false,
+            });
+            renderNet(netReport);
+        } catch (error) {
+            if (error?.name !== 'AbortError' && controller === netController) {
+                ui.netBody.textContent = L.historyFail;
+            }
+        }
+    }
+
+    function openNet() {
+        if (!ui) return;
+        closeToc();
+        closeReader();
+        netOpen = true;
+        ui.root.classList.add('net');
+        placePopovers();
+        ui.netBody.focus({ preventScroll: true });
+        runNetDiag();
+    }
+
+    function closeNet() {
+        netOpen = false;
+        netController?.abort();
+        netController = null;
+        ui?.root.classList.remove('net');
+    }
+
+    const toggleNet = () => (netOpen ? closeNet() : openNet());
 
     let hoverUnit = null;
     let hoverRaf = 0;
@@ -3604,6 +4289,10 @@
 
     const SVG_UP = () => h('svg', { viewBox: '0 0 10 6', 'aria-hidden': 'true' }, h('path', { d: 'M1 5 5 1 9 5' }));
     const SVG_DOWN = () => h('svg', { viewBox: '0 0 10 6', 'aria-hidden': 'true' }, h('path', { d: 'M1 1 5 5 9 1' }));
+    const SVG_GLOBE = () => h('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' },
+        h('path', { d: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z' }),
+        h('path', { d: 'M2 12h20' }),
+        h('path', { d: 'M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z' }));
 
     function makeLogo() {
         return h('svg', { viewBox: '0 0 256 256', width: '28', height: '28', 'aria-hidden': 'true' },
@@ -3656,6 +4345,16 @@
                 h('div', { class: 'cg-row' },
                     h('button', { type: 'button', class: 'cg-btn', 'data-act': 'reader-prev', 'data-ref': 'readerPrev' }, L.historyPrev),
                     h('button', { type: 'button', class: 'cg-btn', 'data-act': 'reader-next', 'data-ref': 'readerNext' }, L.historyNext))),
+            h('div', { class: 'cg-net cg-glass', role: 'dialog', 'aria-label': L.netTitle },
+                h('div', { class: 'cg-reader-head' },
+                    h('span', { class: 'cg-net-title' }, SVG_GLOBE(), h('span', { text: L.netTitle })),
+                    h('div', { class: 'cg-reader-actions' },
+                        h('button', { type: 'button', class: 'cg-btn cg-reader-act', 'data-act': 'net-refresh', title: L.netRefresh, 'aria-label': L.netRefresh }, '↻'),
+                        h('button', { type: 'button', class: 'cg-btn cg-reader-act', 'data-act': 'net-copy', title: L.netCopy, 'aria-label': L.netCopy }, '📋'),
+                        h('button', { type: 'button', class: 'cg-btn cg-reader-act', 'data-act': 'net-close', 'aria-label': L.netClose }, '×'))),
+                h('div', { class: 'cg-net-body', tabindex: '0', 'data-ref': 'netBody' }),
+                h('div', { class: 'cg-row' },
+                    h('button', { type: 'button', class: 'cg-btn', 'data-act': 'net-json', 'data-ref': 'netJson', disabled: '' }, L.netJson))),
             h('div', { class: 'cg-toast' }),
             h('button', { type: 'button', class: 'cg-star', 'data-act': 'star' },
                 h('span', {}, '📌')),
@@ -3715,7 +4414,7 @@
                                 h('span', {}, L.lags),
                                 h('b', {},
                                     h('span', { class: 'cg-dot', 'data-ref': 'lagDot' }),
-                                    h('span', { 'data-ref': 'lags' }, '—'))),
+                                    h('span', { 'data-ref': 'lags' }, '-'))),
                             h('div', { class: 'cg-row cg-paused' },
                                 h('span', { class: 'cg-dim' }, '⏸ ' + L.paused),
                                 h('button', { type: 'button', class: 'cg-btn', 'data-act': 'resume', style: 'flex:none' }, L.resume)),
@@ -3738,9 +4437,11 @@
                                 h('button', { type: 'button', class: 'cg-btn', 'data-act': 'mdsave' }, L.mdSave),
                                 h('button', { type: 'button', class: 'cg-btn', 'data-act': 'mdcopy' }, L.mdCopy)),
                             h('div', { class: 'cg-sep' }),
-                            h('div', { class: 'cg-dim' },
-                                L.settingsFor + ' ',
-                                h('b', {}, location.hostname)),
+                            h('div', { class: 'cg-row' },
+                                h('div', { class: 'cg-dim' },
+                                    L.settingsFor + ' ',
+                                    h('b', {}, location.hostname)),
+                                h('button', { type: 'button', class: 'cg-net-btn', 'data-act': 'net', title: L.netTip, 'aria-label': L.netTip }, SVG_GLOBE())),
                             h('div', { class: 'cg-row' },
                                 h('button', { type: 'button', class: 'cg-btn', 'data-act': 'cfgexport', title: L.cfgExportTip }, L.cfgExport),
                                 h('button', { type: 'button', class: 'cg-btn', 'data-act': 'cfgimport', title: L.cfgImportTip }, L.cfgImport),
@@ -3778,6 +4479,9 @@
             readerBody: ref('readerBody'),
             readerPrev: ref('readerPrev'),
             readerNext: ref('readerNext'),
+            netBody: ref('netBody'),
+            netJson: ref('netJson'),
+            popovers: Array.from(root.querySelectorAll('.cg-toc, .cg-reader, .cg-net')),
         };
 
         root.addEventListener('click', ev => {
@@ -3913,6 +4617,17 @@
             case 'cfgexport': copyText(JSON.stringify(cfg, null, 2)).then(ok => toast(ok ? L.copied : L.copyFail)); break;
             case 'cfgimport': importCfg(); break;
             case 'cfgreset': if (confirm(L.resetConfirm)) applyCfg({ ...DEFAULTS, PANEL_OPEN: true, TAB: 'tools' }, L.resetDone); break;
+            case 'net': toggleNet(); break;
+            case 'net-refresh': runNetDiag(); break;
+            case 'net-copy': if (netReport) copyText(netReport.textReport).then(ok => toast(ok ? L.copied : L.copyFail)); break;
+            case 'net-json':
+                if (netReport) {
+                    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+                    downloadText(`echeck-${location.hostname}-${stamp}.json`, netReport.jsonReport, 'application/json;charset=utf-8');
+                    toast(L.fileSaved);
+                }
+                break;
+            case 'net-close': closeNet(); ui.icon.focus({ preventScroll: true }); break;
         }
     }
 
@@ -4109,6 +4824,13 @@
     }
 
     function onKey(ev) {
+        if (ev.key === 'Escape' && netOpen) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            closeNet();
+            ui.icon.focus({ preventScroll: true });
+            return;
+        }
         if (ev.key === 'Escape' && ui?.root.classList.contains('reader')) {
             ev.preventDefault();
             closeReader();
@@ -4196,7 +4918,7 @@
             }
         }, { capture: true, passive: true });
         document.addEventListener('pointerdown', ev => {
-            if (!ev.composedPath().includes(ui.host)) { closeToc(); closeReader(); }
+            if (!ev.composedPath().includes(ui.host)) { closeToc(); closeReader(); closeNet(); }
         }, true);
         window.addEventListener('resize', () => { wideState = new WeakMap(); placeFab(); });
         window.addEventListener('storage', ev => {
